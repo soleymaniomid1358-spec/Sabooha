@@ -1,6 +1,10 @@
 /* کنکور سبوحا — افزونه نسخه ۲: همگام‌سازی ابری، فعالیت دو سطحی، شاخص دقت، گزارش drill، تحلیل، راهنما */
 (function(){
 'use strict';
+let WOFF=0,MSEL='*',EDIT=null;const OPENC=new Set();
+const _today=todayISO;
+const curStart=()=>weekStart(shift(_today(),7*WOFF));
+function withOff(fn){if(!WOFF)return fn();window.todayISO=()=>shift(_today(),7*WOFF);try{return fn()}finally{window.todayISO=_today}}
 const $=id=>document.getElementById(id);
 const nk=s=>String(s??'').replace(/[\u200c\s]/g,'');
 const num=v=>{const n=parseFloat(toEn(v).replace(/[٫,\/]/g,'.'));return isFinite(n)?n:NaN};
@@ -30,6 +34,14 @@ function addCss(){const s=document.createElement('style');s.textContent=`
 .guide h3{margin:14px 0 4px}.guide p,.guide li{font-size:12px;line-height:1.9;color:#33425a}
 pre.sql{direction:ltr;text-align:left;background:#0f1b2d;color:#d6e4ff;border-radius:10px;padding:10px;font-size:10px;overflow:auto;white-space:pre-wrap}
 .chips button{border:1px solid #e7ebf2;background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;margin:2px}.chips button.sel{background:#0759b2;color:#fff}
+
+.catbox{display:block}.catbox.open{grid-column:1/-1}.catbox .cat{width:100%}.cattools{display:flex;gap:6px;margin-top:5px}
+.catacts{margin-top:6px;background:#f7f9fc;border-radius:12px;padding:6px}.arow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #e7ebf2}.arow:last-child{border:0}.atools{display:flex;gap:4px;flex-shrink:0}.tagmini{background:#edf4ff;color:#0759b2;border-radius:999px;padding:1px 7px;font-size:10px}
+.wkgrid .schperiod{position:absolute;right:0;left:0;box-sizing:border-box;border:1px solid #9bb7da;background:rgba(220,232,250,.92);border-radius:5px;font-size:9px;padding:1px 4px;z-index:2;overflow:hidden;display:flex;align-items:center}
+.wkgrid .schperiod.lit{background:#cfe3ff;border:2px solid #0874df;box-shadow:0 0 6px #0874df66}
+.bx{position:relative}.bxbtn{position:absolute!important;top:10px;left:10px;z-index:3;min-width:34px}.bx.collapsed>*:not(.bxbtn):not(:nth-child(2)){display:none!important}
+#matrixCard.mxfull{position:fixed!important;inset:0!important;z-index:100!important;margin:0!important;border-radius:0!important;max-width:none!important;width:100vw!important;height:100dvh!important;background:#fff!important;padding:12px!important;overflow:auto!important}
+.wknav{align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:6px 0}.wknav .wkLabel{font-size:11px}
 `;document.head.appendChild(s)}
 
 /* ---------- وضعیت و پیکربندی ---------- */
@@ -61,14 +73,21 @@ window.store=function(){const r=_store();if(r!==false&&sess){setMeta({dirty:true
 window.openManage=function(){showPage('settings');setTimeout(()=>$('newActCard')?.scrollIntoView({behavior:'smooth',block:'start'}),120)};
 const E=()=>{if(state)ensure()};
 const _renderAll=renderAll;window.renderAll=function(){E();_renderAll();extraRender()};
+window.renderCats=function(){catsTree()};
 const _renderSettings=renderSettings;window.renderSettings=function(){E();_renderSettings();renderSettingsExtra()};
 const _renderToday=renderToday;window.renderToday=function(){E();_renderToday();injectTestCount()};
-const _renderWeekly=renderWeekly;window.renderWeekly=function(){E();_renderWeekly();renderMatrix();renderIndex()};
+const _renderWeekly=renderWeekly;window.renderWeekly=function(){E();withOff(()=>{_renderWeekly();renderIndex()});renderMatrix()};
+const _renderHome=renderHome;window.renderHome=function(){E();_renderHome();if(WOFF)withOff(()=>gauge('weeklyGauge',weeklyPct()))};
 const _renderExams=renderExams;window.renderExams=function(){E();_renderExams();injectScores()};
 
-/* ---------- ماتریس هفته: بلوک ساعتی با عرض کامل سلول ---------- */
+/* ---------- ماتریس روز × ساعت (نسخه ۳) ---------- */
+function parseDay(line){const out=[];String(line||'').split(/[،,]/).forEach(tok=>{tok=toEn(tok).replace(/\(.*?\)/g,'').trim();if(!tok)return;const r=tok.match(/^(.+?)\s*[×x]\s*(\d+)$/i),n=r?+r[2]:1,name=(r?r[1]:tok).trim();for(let i=0;i<n;i++)out.push(name)});return out}
+function periodCat(name){const k=nk(name);if(k==='نگارش')return state.categories.find(c=>nk(c.name)==='ادبیات')?.name;const c=state.categories.find(c=>c.kind!=='fixed'&&k.includes(nk(c.name)));return c?c.name:null}
+const lit=c=>MSEL==='*'||c===MSEL;
 function renderMatrix(){
-  const start=weekStart(todayISO()),t=todayISO(),H=44,H0=7,H1=24;
+  const host=$('weekMatrix');if(!host||!$('mxChips'))return;
+  const start=curStart(),t=_today(),H=44,H0=7,H1=24;let zang=0,pre=0,tst=0;
+  $('mxChips').innerHTML=`<button type="button" data-ms="*" class="${MSEL==='*'?'sel':''}">همه</button>`+state.categories.filter(c=>c.kind!=='fixed'&&c.name!=='مدرسه').map(c=>`<button type="button" data-ms="${esc(c.name)}" class="${MSEL===c.name?'sel':''}">${esc(c.icon||'')} ${esc(c.name)}</button>`).join('');
   let h='<div class="wkgrid"><div class="hd">ساعت</div>'+DAYS.map((d,i)=>`<div class="hd">${d}<br><small>${jday(shift(start,i))}</small></div>`).join('');
   h+=`<div>`+Array.from({length:H1-H0},(_,i)=>`<div class="hr" style="margin-bottom:3px;height:${H-3}px">${fa(pad(H0+i))}:۰۰</div>`).join('')+'</div>';
   for(let di=0;di<7;di++){
@@ -76,10 +95,99 @@ function renderMatrix(){
     items.forEach(o=>o.s=Math.max(o.s,H0*60));
     items.forEach((o,i)=>{o.lane=0;while(items.slice(0,i).some(p=>p.lane===o.lane&&p.s<o.e&&o.s<p.e))o.lane++});
     items.forEach(o=>{o.n=Math.max(...items.filter(p=>p.s<o.e&&o.s<p.e).map(p=>p.lane))+1});
-    h+=`<div class="col ${iso===t?'today':''}" style="height:${(H1-H0)*H}px">`+items.map(o=>{const a=o.a,top=(o.s-H0*60)*H/60,ht=Math.max(18,(o.e-o.s)*H/60-2),w=100/o.n;
-      return `<div class="weekblock k-${a.type}" style="top:${top}px;height:${ht}px;width:calc(${w}% - 2px);right:${o.lane*w}%" title="${esc(a.title)} ${a.start}-${a.end}"><b>${esc(a.title)}</b>${ht>30?`<small>${fa(a.start)}–${fa(a.end)}${a.progress?' · '+fa(a.progress)+'٪':''}</small>`:''}</div>`}).join('')+'</div>';
+    h+=`<div class="col ${iso===t?'today':''}" style="height:${(H1-H0)*H}px">`+items.map(o=>{const a=o.a,l=lit(a.cat),top=(o.s-H0*60)*H/60,ht=Math.max(18,(o.e-o.s)*H/60-2),w=100/o.n;
+      if(a.cat===MSEL&&!a.fixed){if(isP(a.type))pre+=a.mins;if(isT(a.type))tst+=a.mins}
+      return `<div class="weekblock k-${a.type}" style="top:${top}px;height:${ht}px;width:calc(${w}% - 2px);right:${o.lane*w}%;opacity:${l?1:.14};${l&&MSEL!=='*'&&!a.fixed?'box-shadow:0 0 0 2px #0874df;z-index:2':''}" title="${esc(a.title)} ${a.start}-${a.end}"><b>${esc(a.title)}</b>${ht>30?`<small>${fa(a.start)}–${fa(a.end)}${a.progress?' · '+fa(a.progress)+'٪':''}</small>`:''}</div>`}).join('');
+    const sc=items.find(o=>o.a.fixed&&nk(o.a.cat)==='مدرسه'),per=parseDay(state.school[di]);
+    if(sc&&per.length){const seg=(sc.e-sc.s)/per.length;
+      h+=per.map((nm,i)=>{const c=periodCat(nm),l=lit(c);if(c&&c===MSEL)zang++;
+        return `<div class="schperiod ${l&&MSEL!=='*'?'lit':''}" style="top:${(sc.s-H0*60+i*seg)*H/60}px;height:${seg*H/60-1}px;opacity:${l?1:.16}"><b>${esc(nm)}</b></div>`}).join('')}
+    h+='</div>';
   }
-  $('weekMatrix').innerHTML=h+'</div>';
+  host.innerHTML=h+'</div>';
+  $('mxSum').textContent=MSEL==='*'?'همه فعالیت‌ها روشن‌اند. زنگ‌های مدرسه بر اساس جدول «کلاس‌های مدرسه» و به‌صورت تقسیم مساوی بازهٔ مدرسه (تقریبی) نشان داده می‌شوند.':`${MSEL}: ${fa(zang)} زنگ مدرسه · ${hr(pre)} ساعت پیش‌خوانی · ${hr(tst)} ساعت حل تمرین/تست در این هفته`;
+}
+function drawTrend(){
+  const el=$('trendChart');if(!el)return;const end=shift(_today(),7*WOFF),vals=[];
+  for(let i=6;i>=0;i--){const d=shift(end,-i),m=state.logs.filter(l=>l.date===d).reduce((s,l)=>s+(+l.minutes||0),0);vals.push({d,m})}
+  const max=Math.max(60,...vals.map(x=>x.m));
+  el.innerHTML=vals.map((x,i)=>{const hh=x.m/max*95,y=115-hh;return `<rect x="${15+i*43}" y="${y}" width="23" height="${Math.max(hh,0.5)}" rx="5" fill="${x.d===_today()?'#ff842d':'#1474d4'}"/><text x="${26+i*43}" y="${y-4}" font-size="8" text-anchor="middle" fill="#14243b">${x.m?fa(x.m):''}</text><text x="${26+i*43}" y="132" font-size="9" text-anchor="middle" fill="#738096">${jday(x.d)}</text>`}).join('');
+}
+/* ---------- خانه: درخت دسته‌ها و فعالیت‌ها ---------- */
+function schedText(a){
+  if(a.repeat==='once')return fa('یک‌بار '+(a.date?jalali(a.date):'')+' '+(a.start||'')+'–'+(a.end||''));
+  if(a.repeat==='monthly')return fa('ماهانه، روز '+(a.mdays||[]).join('،')+' · '+a.start+'–'+a.end);
+  const g={};(a.slots||[]).forEach(x=>{const k=x.start+'–'+x.end;(g[k]=g[k]||[]).push(DAYS[x.day])});
+  return fa(Object.entries(g).map(([k,d])=>d.join('،')+' '+k).join(' · '));
+}
+function catsTree(){
+  const host=$('categories');if(!host)return;
+  host.innerHTML=state.categories.map(c=>{
+    const acts=state.activities.filter(a=>a.cat===c.name),m=schedMins(c.name),open=OPENC.has(c.name);
+    const rows=acts.slice().sort((x,y)=>typeOf(x).localeCompare(typeOf(y))).map(a=>`<div class="arow"><div><span class="tagmini">${esc(typeOf(a))}</span> <b>${esc(a.title)}</b><div class="muted">${esc(schedText(a))}</div></div><div class="atools"><button type="button" class="btn sm" data-anew="${esc(a.id)}">New</button><button type="button" class="btn sm" data-aedit="${esc(a.id)}">Edit</button><button type="button" class="btn sm danger" data-arem="${esc(a.id)}">Remove</button></div></div>`).join('')||'<div class="muted">فعالیتی نیست.</div>';
+    return `<div class="catbox ${open?'open':''}"><button class="cat" data-cat="${esc(c.name)}"><span class="ico">${esc(c.icon||'🗂️')}</span><strong>${esc(c.name)}</strong><small>${fa(acts.length)} فعالیت${m?' · '+hr(m)+' س':''}</small></button><div class="cattools"><button type="button" class="btn sm ghost" data-ctog="${esc(c.name)}" aria-label="${open?'جمع کردن':'باز کردن'}">${open?'−':'+'}</button><button type="button" class="btn sm" data-cnew="${esc(c.name)}">New</button></div>${open?`<div class="catacts">${rows}</div>`:''}</div>`}).join('');
+}
+function openForm(pre={}){
+  endEdit();showPage('settings');renderSettingsExtra();
+  if(pre.cat)$('naCat').value=pre.cat;if(pre.sub){if(![...$('naSub').options].some(o=>o.value===pre.sub)){state.subs.push(pre.sub);renderSettingsExtra();$('naCat').value=pre.cat}$('naSub').value=pre.sub}
+  const card=$('newActCard');card.classList.remove('collapsed');setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'start'}),120);
+}
+function endEdit(){EDIT=null;const c=$('newActCard');if(!c)return;c.querySelector('h3').textContent='فعالیت جدید';$('naSave').textContent='ذخیره فعالیت';$('naCancel')?.classList.add('hidden')}
+function loadEdit(id){
+  const a=state.activities.find(x=>x.id===id);if(!a)return;openForm();EDIT=id;
+  const sb=typeOf(a);if(!state.subs.includes(sb))state.subs.push(sb);renderSettingsExtra();
+  $('naCat').value=a.cat;$('naSub').value=sb;$('naSubNew').value='';$('naTitle').value=a.title;
+  const rep=a.repeat==='monthly'||a.repeat==='once'?a.repeat:'weekly';$('naRep').value=rep;$('naRep').dispatchEvent(new Event('change'));
+  newDaysSel=rep==='weekly'?[...new Set((a.slots||[]).map(x=>+x.day))]:[];document.querySelectorAll('#naDays [data-d]').forEach(b=>b.classList.toggle('sel',newDaysSel.includes(+b.dataset.d)));
+  $('naMDays').value=(a.mdays||[]).join(' و ');const f=a.slots?.[0];
+  $('naS').value=a.start||f?.start||'';$('naE').value=a.end||f?.end||'';
+  $('naFrom').value=jalali(a.from||a.date||todayISO());$('naUntil').value=a.until?jalali(a.until):'۱۴۰۶/۰۳/۳۱';
+  $('newActCard').querySelector('h3').textContent='ویرایش فعالیت: '+a.title;$('naSave').textContent='ذخیره تغییرات';$('naCancel').classList.remove('hidden');
+}
+/* ---------- ساخت رابط نسخه ۳ ---------- */
+const NAV=`<div class="row week-nav wknav"><button class="btn ghost sm" data-wk="-1" type="button">‹ هفته قبل</button><span class="muted wkLabel"></span><button class="btn ghost sm" data-wk="0" type="button">هفته جاری</button><button class="btn ghost sm" data-wk="1" type="button">هفته بعد ›</button></div>`;
+function buildV3(){
+  const set=$('settings'),mk=(id,html)=>{const d=document.createElement('div');d.className='card';d.id=id;d.innerHTML=html;return d};
+  // ماتریس: انتقال از تب هفته به تنظیمات
+  const mx=mk('matrixCard',`<h3>ماتریس روز × ساعت</h3>${NAV}<div class="actions"><button class="btn ghost" id="mxFull" type="button" aria-label="تمام صفحه">⛶ تمام‌صفحه</button></div><div class="muted">درس:</div><div class="chips" id="mxChips"></div><p class="muted" id="mxSum"></p><div id="mxHost"></div>`);
+  const old=$('weekMatrix'),oldCard=old.closest('.card');mx.querySelector('#mxHost').appendChild(old);oldCard.remove();
+  // ترتیب مطابق تنظیمات PWA37: تعریف فعالیت ← ماتریس ← پشتیبان ← همگام‌سازی ← بقیه
+  const act=$('newActCard'),bk=$('exportData').closest('.card'),cloud=$('cloudCard'),head=set.querySelector('.sectionhead');
+  head.after(act);act.after(mx);mx.after(bk);bk.after(cloud);
+  head.querySelector('h2').textContent='تنظیمات فعالیت‌ها';
+  head.insertAdjacentHTML('beforeend','<div class="actions"><button class="btn ghost" id="stExp" type="button" aria-label="باز کردن همه">++</button><button class="btn ghost" id="stCol" type="button" aria-label="جمع کردن همه">−−</button></div>');
+  head.style.cssText='display:flex;align-items:center;justify-content:space-between';
+  $('naSave').insertAdjacentHTML('afterend','<button class="btn ghost hidden" id="naCancel" type="button">انصراف از ویرایش</button>');
+  set.querySelectorAll(':scope>.card').forEach(c=>{if(c.querySelector(':scope>.bxbtn'))return;c.classList.add('bx');const b=document.createElement('button');b.type='button';b.className='btn ghost sm bxbtn';b.textContent='−';b.setAttribute('aria-expanded','true');c.prepend(b)});
+  // ناوبری هفته: خانه، هفته، گزارش
+  document.querySelector('#home .metricgrid').insertAdjacentHTML('beforebegin',NAV);
+  document.querySelector('#weekly .sectionhead').insertAdjacentHTML('afterend',NAV);
+  $('trendChart').closest('.card').querySelector('h3').insertAdjacentHTML('afterend',NAV);
+  // خانه: ++ و −−
+  const hh=document.querySelector('#home .sectionhead'),add=hh.querySelector('[data-open="manage"]');
+  const w=document.createElement('div');w.className='actions';w.innerHTML='<button class="btn ghost" id="catExp" type="button" aria-label="باز کردن همه">++</button><button class="btn ghost" id="catCol" type="button" aria-label="جمع کردن همه">−−</button>';add.before(w);w.appendChild(add);
+  const sec=document.querySelector('#weekly .sectionhead');const wm=document.createElement('p');wm.className='muted';wm.textContent='ماتریس روز × ساعت به تب تنظیمات منتقل شده است.';sec.after(wm);
+}
+function bindV3(){
+  const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
+  document.addEventListener('click',e=>{
+    const w=e.target.closest('[data-wk]');if(w){const v=+w.dataset.wk;WOFF=v===0?0:WOFF+v;renderAll();return}
+    const ms=e.target.closest('[data-ms]');if(ms){MSEL=ms.dataset.ms;renderMatrix();return}
+    const bx=e.target.closest('.bxbtn');if(bx){const c=bx.closest('.bx'),col=c.classList.toggle('collapsed');bx.textContent=col?'+':'−';bx.setAttribute('aria-expanded',String(!col))}
+  });
+  on('stExp','click',()=>document.querySelectorAll('#settings .bx').forEach(c=>{c.classList.remove('collapsed');c.querySelector('.bxbtn').textContent='−'}));
+  on('stCol','click',()=>document.querySelectorAll('#settings .bx').forEach(c=>{c.classList.add('collapsed');c.querySelector('.bxbtn').textContent='+'}));
+  on('catExp','click',()=>{state.categories.forEach(c=>OPENC.add(c.name));catsTree()});on('catCol','click',()=>{OPENC.clear();catsTree()});
+  on('naCancel','click',()=>{endEdit();$('naTitle').value='';toast('ویرایش لغو شد')});
+  on('mxFull','click',()=>{const c=$('matrixCard'),f=c.classList.toggle('mxfull');$('mxFull').textContent=f?'✕ خروج از تمام‌صفحه':'⛶ تمام‌صفحه'});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('matrixCard').classList.contains('mxfull'))$('mxFull').click()});
+  $('categories').addEventListener('click',e=>{
+    const g=e.target.closest('[data-ctog]');if(g){const n=g.dataset.ctog;OPENC.has(n)?OPENC.delete(n):OPENC.add(n);catsTree();return}
+    const cn=e.target.closest('[data-cnew]');if(cn){openForm({cat:cn.dataset.cnew});return}
+    const an=e.target.closest('[data-anew]');if(an){const a=state.activities.find(x=>x.id===an.dataset.anew);if(a)openForm({cat:a.cat,sub:typeOf(a)});return}
+    const ae=e.target.closest('[data-aedit]');if(ae){loadEdit(ae.dataset.aedit);return}
+    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);save();toast('حذف شد')}}
+  });
 }
 
 /* ---------- شاخص دقت برنامه‌ریزی + مقایسه ماز ---------- */
@@ -92,7 +200,7 @@ function classCounts(){
 function weeklyMins(cat,f){return state.activities.filter(a=>a.cat===cat&&(a.repeat==='weekly'||!a.repeat)&&f(typeOf(a))).reduce((s,a)=>s+actMins(a),0)}
 function renderIndex(){
   const host=$('idxCard');if(!host)return;
-  const cc=classCounts(),cm=state.cfg.classMin,rows=[],st=weekStart(todayISO());
+  const cc=classCounts(),cm=state.cfg.classMin,rows=[],st=curStart();
   let T={z:0,np:0,ap:0,nr:0,ar:0},short=[];
   state.categories.filter(isSpecial).forEach(c=>{
     const z=cc[nk(c.name)]||0,np=z*cm/4,nr=z*cm,ap=Math.min(np,weeklyMins(c.name,isP)),ar=Math.min(nr,weeklyMins(c.name,isT));
@@ -203,8 +311,10 @@ const GUIDE=`<div class="sectionhead"><h2>راهنمای کار با برنام�
 function renderSettingsExtra(){
   ensure();const c=cfgC();
   if(document.activeElement?.id!=='cUrl'){$('cUrl').value=c.url||'';$('cKey').value=c.key||''}
+  const pc=$('naCat').value,ps=$('naSub').value;
   $('naCat').innerHTML=state.categories.map(x=>`<option>${esc(x.name)}</option>`).join('');
   $('naSub').innerHTML=state.subs.map(x=>`<option>${esc(x)}</option>`).join('');
+  if([...$('naCat').options].some(o=>o.value===pc))$('naCat').value=pc;if([...$('naSub').options].some(o=>o.value===ps))$('naSub').value=ps;
   if(!$('naFrom').value)$('naFrom').value=jalali(todayISO());if(!$('naUntil').value)$('naUntil').value='۱۴۰۶/۰۳/۳۱';
   $('cfgClass').value=state.cfg.classMin;
   $('cfgRows').innerHTML=`<table class="idxt"><thead><tr><th>درس</th><th>تخصصی</th><th>ساعت ماز</th><th>حداقل تست</th><th>ثانیه/تست</th></tr></thead><tbody>`+state.categories.filter(x=>x.kind==='study').map(x=>{const k=nk(x.name),m=state.cfg.maz[k]||{hours:0,tests:0,sec:60};
@@ -258,7 +368,7 @@ function renderNotes(){
   const ins=state.insights;$('insightList').innerHTML=ins.length?'<h3>Insightهای وارد‌شده</h3>'+ins.slice().reverse().map(i=>`<div class="insight"><b>${esc(i.title||'Insight')}</b> <span class="muted">${jshort(i.date)}</span> <button class="btn danger sm" data-insdel="${i.id}">حذف</button><br>${esc(i.text)}</div>`).join(''):'';
 }
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-function extraRender(){if(!$('drillCard'))return;ensure();renderIndex();renderDrill();renderMazAn();renderNotes()}
+function extraRender(){if(!$('drillCard'))return;ensure();renderIndex();renderDrill();renderMazAn();renderNotes();renderMatrix();drawTrend();document.querySelectorAll('.wkLabel').forEach(e=>e.textContent=jalali(curStart())+' تا '+jalali(shift(curStart(),6)))}
 
 /* ---------- همگام‌سازی ابری ---------- */
 const CK='konkur-sabooha-cloud',MK='konkur-sabooha-cloud-meta',TB='konkur_sabooha_data';
@@ -331,13 +441,13 @@ function bind(){
     if(!validTime(s)||!validTime(e)||dur(s,e)<=0)return toast('ساعت شروع/پایان معتبر نیست');
     const from=parseJalali($('naFrom').value),until=rep==='once'?null:parseJalali($('naUntil').value);
     if(!from)return toast('تاریخ شروع معتبر نیست');if(rep!=='once'&&(!until||until<from))return toast('تاریخ پایان معتبر نیست');
-    const a={id:uid(),title:$('naTitle').value.trim()||(sub+' '+cat),cat,sub,desc:'',repeat:rep,slots:[]};
+    const a={id:EDIT||uid(),title:$('naTitle').value.trim()||(sub+' '+cat),cat,sub,desc:'',repeat:rep,slots:[]};
     if(rep==='weekly'){if(!newDaysSel.length)return toast('حداقل یک روز انتخاب کن');a.slots=newDaysSel.map(day=>({day,start:s,end:e}));a.from=from;a.until=until}
     else if(rep==='monthly'){const md=[...new Set(toEn($('naMDays').value).split(/[^\d]+/).filter(Boolean).map(Number).filter(n=>n>=1&&n<=31))];if(!md.length)return toast('روز ماه را وارد کن');a.mdays=md;a.start=s;a.end=e;a.from=from;a.until=until}
     else{a.date=from;a.start=s;a.end=e}
-    if(rep!=='monthly'){const cf=conflictsFor(a);if(cf.length&&!confirm('تداخل با: '+cf.join('، ')+'\nذخیره شود؟'))return}
+    if(rep!=='monthly'){const keep=state.activities;state.activities=keep.filter(x=>x.id!==a.id);const cf=conflictsFor(a);state.activities=keep;if(cf.length&&!confirm('تداخل با: '+cf.join('، ')+'\nذخیره شود؟'))return}
     if(!state.subs.includes(sub))state.subs.push(sub);
-    state.activities.push(a);$('naSubNew').value='';$('naTitle').value='';save();toast('فعالیت افزوده شد')});
+    const ix=state.activities.findIndex(x=>x.id===a.id);if(ix>=0)state.activities[ix]={...state.activities[ix],from:null,until:null,mdays:null,date:null,start:null,end:null,slots:[],...a};else state.activities.push(a);const was=EDIT;endEdit();$('naSubNew').value='';$('naTitle').value='';save();toast(was?'فعالیت ویرایش شد':'فعالیت افزوده شد')});
   // تنظیمات شاخص
   on('cfgSave','click',()=>{const cm=num($('cfgClass').value);if(!(cm>0))return toast('مدت زنگ نامعتبر است');state.cfg.classMin=cm;
     document.querySelectorAll('[data-sp]').forEach(el=>{const k=el.dataset.sp;state.cfg.special[k]=el.checked;const m=state.cfg.maz[k]=state.cfg.maz[k]||{};const g=a=>{const v=num(document.querySelector(`[data-${a}="${k}"]`).value);return isNaN(v)?0:v};m.hours=g('mh');m.tests=g('mt');m.sec=g('ms')||60});save();toast('ذخیره شد')});
@@ -363,7 +473,7 @@ function bind(){
 
 /* ---------- شروع ---------- */
 function boot(){
-try{addCss();ensure();buildStaticUI();bind();document.querySelector('#weekly .sectionhead h2')?.insertAdjacentText('beforeend','');
+try{addCss();ensure();buildStaticUI();buildV3();bind();bindV3();document.querySelector('#weekly .sectionhead h2')?.insertAdjacentText('beforeend','');
   if(sess)startPoll();renderAll();if(sess&&meta().dirty)setTimeout(push,2500)}catch(err){console.error(err);setTimeout(()=>{try{toast('خطا در بارگذاری افزونه: '+err.message,true)}catch(_){}},500)}
 
 }
