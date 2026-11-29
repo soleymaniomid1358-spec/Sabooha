@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const nk=s=>String(s??'').replace(/[\u200c\s]/g,'');
 const num=v=>{const n=parseFloat(toEn(v).replace(/[٫,\/]/g,'.'));return isFinite(n)?n:NaN};
 const PRE=['پیشخوانی','پیشمطالعه'],TST=['تست','حلتمرین'];
-const isP=t=>PRE.includes(nk(t)),isT=t=>TST.includes(nk(t));
+const isP=t=>PRE.includes(nk(t)),isT=t=>TST.includes(nk(t)),isTst=t=>nk(t)==='تست',isPr=t=>nk(t)==='حلتمرین';
 const MAZ={'زیستشناسی':[12,90,60],'حسابان':[10,70,90],'زمینشناسی':[3,30,60],'فیزیک':[8,60,90],'شیمی':[9,70,60],'ادبیات':[3,0,0],'عربی':[2,0,0],'دینی':[1.5,0,0]};
 const SPECIAL=['زیستشناسی','حسابان','زمینشناسی','فیزیک','شیمی'];
 const rng=(a,b)=>{const o=[];for(let d=a;d<=b;d=shift(d,1))o.push(d);return o};
@@ -48,6 +48,17 @@ pre.sql{direction:ltr;text-align:left;background:#0f1b2d;color:#d6e4ff;border-ra
 .catplus{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;border:0;background:#0874df;color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 6px #0874df55;cursor:pointer}
 .cattog{position:absolute;left:10px;bottom:10px;min-width:30px;height:28px;border-radius:9px;border:1px solid #e7ebf2;background:#fff;color:#33425a;font-size:16px;cursor:pointer}
 .weekday{display:grid!important;grid-template-columns:repeat(7,1fr);gap:3px!important;overflow:visible!important}.weekday button{min-width:0!important;padding:6px 0!important;font-size:10px!important;white-space:normal!important;text-align:center;border-radius:8px!important;line-height:1.5}
+.field{margin:3px 0!important}.field,.field *{}
+.field{font-size:10px!important}
+.field input,.field select,.field textarea{min-height:32px!important;padding:5px 9px!important;margin-top:3px!important;font-size:13px!important;border-radius:9px!important}
+textarea{min-height:60px!important}
+.btn{min-height:34px!important;padding:6px 11px!important;font-size:11px!important;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.sm{min-height:28px!important;padding:3px 8px!important;font-size:10.5px!important}
+.pct,.scoreIn{font-size:11px!important;min-height:28px!important;padding:3px 6px!important}
+.formgrid{gap:6px!important}.chips button{font-size:11px!important;padding:4px 9px!important}
+.bxbar{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:4px 0}
+.bx{padding-top:34px!important}.bxbtn{top:6px!important;left:8px!important;min-width:30px!important;height:26px!important;min-height:26px!important;padding:0 8px!important}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:5px;vertical-align:middle}
 `;document.head.appendChild(s)}
 
 /* ---------- وضعیت و پیکربندی ---------- */
@@ -55,15 +66,15 @@ function ensure(){
   state.cfg=state.cfg||{};const c=state.cfg;c.classMin=c.classMin||50;c.maz=c.maz||{};c.special=c.special||{};
   for(const k in MAZ)if(!c.maz[k])c.maz[k]={hours:MAZ[k][0],tests:MAZ[k][1],sec:MAZ[k][2]};
   for(const k of SPECIAL)if(c.special[k]===undefined)c.special[k]=true;
-  state.subs=state.subs||['پیش‌خوانی','مرور','حل تمرین','تست','هفتگی','ویدیو'];
-  state.testCounts=state.testCounts||{};state.insights=state.insights||[];state.mazPlan=state.mazPlan||{};state.mazSyl=state.mazSyl||{};state.archive=state.archive||[];state.cfg.endSchool=state.cfg.endSchool||'23:00';state.cfg.endFree=state.cfg.endFree||'24:00';state.cfg.weekCapH=state.cfg.weekCapH||40;
+  state.subs=state.subs||['پیش‌خوانی','حل تمرین','تست'];
+  state.testCounts=state.testCounts||{};state.insights=state.insights||[];state.mazPlan=state.mazPlan||{};state.mazSyl=state.mazSyl||{};state.archive=state.archive||[];state.subColors=state.subColors||{};if(!state.cfg.subsV8){const used=new Set();[...state.activities,...state.archive].forEach(a=>{if(a.sub&&!CORE_SUBS.some(c=>nk(c)===nk(a.sub)))used.add(a.sub)});state.subs=[...CORE_SUBS,...used];state.cfg.subsV8=true}state.cfg.endSchool=state.cfg.endSchool||'23:00';state.cfg.endFree=state.cfg.endFree||'24:00';state.cfg.weekCapH=state.cfg.weekCapH||40;
 }
 const mz=cat=>state.cfg.maz[nk(cat.name)]||{hours:0,tests:0,sec:60};
 const isSpecial=cat=>cat.kind==='study'&&!!state.cfg.special[nk(cat.name)];
 const matchCat=s=>{s=nk(s);if(s==='ریاضی')s='حسابان';return state.categories.find(c=>{const n=nk(c.name);return s.length>=3&&(n.startsWith(s)||s.startsWith(n))})};
 
 /* ---------- بازتعریف توابع هسته ---------- */
-const _typeOf=typeOf;window.typeOf=function(a){return a.sub||_typeOf(a)};
+const _typeOf=typeOf;window.typeOf=function(a){return a.sub||(/^حل[\s\u200c]*تمرین/.test(a.title)?'حل تمرین':_typeOf(a))};
 window.instances=function(iso){
   const idx=dayIdx(iso),out=[];
   for(const a of [...state.activities,...(state.archive||[])]){
@@ -147,7 +158,7 @@ function loadEdit(id){
   $('newActCard').querySelector('h3').textContent='ویرایش فعالیت: '+a.title;$('naSave').textContent='ذخیره تغییرات';$('naCancel').classList.remove('hidden');
 }
 /* ---------- روند هفتگی (مشابه PWA37): سطح تاریخ و سطح فعالیت ---------- */
-const TS={mode:'date',dim:'day',lvl:1,cat:null,scope:'week',start:null,course:'',series:[]};window.__TS=TS;
+const TS={mode:'date',dim:'day',lvl:1,cat:null,scope:'week',start:null,course:'',series:[],chart:'bar'};window.__TS=TS;
 const jp=iso=>{const [y,m,d]=toEn(jalali(iso)).split('/').map(Number);return{y,m,d}};
 const mStart=iso=>shift(iso,-(jp(iso).d-1));
 const nextMonth=f=>mStart(shift(f,32));
@@ -170,8 +181,8 @@ function scopeRange(){const st=TS.start||_today();
   const f=weekStart(st);return[f,shift(f,6)]}
 function catData(){
   const [f,t]=scopeRange(),m={};
-  for(let d=f;d<=t;d=shift(d,1)){if(d<(state.startDate||''))continue;instances(d).forEach(x=>{if(x.fixed)return;if(TS.cat&&x.cat!==TS.cat)return;const k=TS.lvl===1?x.cat:x.type;{const o=m[k]=m[k]||{s:0,d:0};o.s+=x.mins;o.d+=x.mins*x.progress/100}});}
-  return Object.keys(m).map(k=>({key:k,label:k,s:m[k].s,d:m[k].d})).sort((a,b)=>b.s-a.s);
+  for(let d=f;d<=t;d=shift(d,1)){if(d<(state.startDate||'')||(TS.scope!=='week'&&d>_today()))continue;instances(d).forEach(x=>{if(x.fixed)return;if(TS.cat&&x.cat!==TS.cat)return;const sk=subKey(x.type),k=TS.lvl===1?x.cat:sk;const o=m[k]=m[k]||{},p=o[sk]=o[sk]||{s:0,d:0};p.s+=x.mins;p.d+=x.mins*x.progress/100})}
+  return Object.keys(m).map(k=>{const bt=m[k],tt=Object.values(bt).reduce((a,c)=>({s:a.s+c.s,d:a.d+c.d}),{s:0,d:0});return{key:k,label:k,s:tt.s,d:tt.d,bt}}).sort((a,b)=>b.s-a.s);
 }
 function fillDim(){
   const el=$('trDim'),old=el.value;
@@ -179,35 +190,91 @@ function fillDim(){
   el.value=TS.mode==='date'?TS.dim:String(TS.lvl);if(!el.value)el.value=old;
 }
 const SERCOL=['#1474d4','#ff842d','#0f8a57','#8e44ad','#c93f45','#00a3a3','#a86a00','#5b6b82'];
-function serTypes(){return [...new Set([...state.subs,...state.activities.map(a=>typeOf(a))])].filter(t=>t&&t!=='ثابت')}
+function serTypes(){return state.subs.slice()}
 function renderSeriesBox(){
-  const box=$('trSeries');if(!box)return;const types=serTypes();
+  const box=$('trSeries');if(!box)return;const types=serTypes();box.dataset.sig=types.join('|');
   TS.series=(TS.series||[]).filter(t=>types.includes(t));
-  box.innerHTML=types.map(t=>`<label class="serchk"><input type="checkbox" data-ser="${esc(t)}" ${TS.series.includes(t)?'checked':''}><i style="background:${SERCOL[types.indexOf(t)%SERCOL.length]}"></i>${esc(t)}</label>`).join('');
+  box.innerHTML=types.map(t=>`<label class="serchk"><input type="checkbox" data-ser="${esc(t)}" ${TS.series.includes(t)?'checked':''}><i style="background:${typeColor(t)}"></i>${esc(t)}</label>`).join('');
   const c=$('trCourse'),old=TS.course||'';c.innerHTML='<option value="">همهٔ دروس</option>'+state.categories.filter(x=>x.kind!=='fixed').map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');c.value=[...c.options].some(o=>o.value===old)?old:'';
 }
-function rangeTypes(f,t){const m={};for(let d=f;d<=t;d=shift(d,1)){if(d<(state.startDate||''))continue;instances(d).forEach(x=>{if(x.fixed)return;if(TS.course&&x.cat!==TS.course)return;const o=m[x.type]=m[x.type]||{s:0,d:0};o.s+=x.mins;o.d+=x.mins*x.progress/100});}return m}
+function rangeTypes(f,t){const m={};for(let d=f;d<=t;d=shift(d,1)){if(d<(state.startDate||'')||(TS.dim!=='day'&&d>_today()))continue;instances(d).forEach(x=>{if(x.fixed)return;if(TS.course&&x.cat!==TS.course)return;const kk=subKey(x.type),o=m[kk]=m[kk]||{s:0,d:0};o.s+=x.mins;o.d+=x.mins*x.progress/100});}return m}
 const hh=v=>fa(Math.round(v/60*10)/10);
+const CORE_SUBS=['پیش‌خوانی','حل تمرین','تست'];
+const subKey=t=>state.subs.find(x=>nk(x)===nk(t))||'سایر';
+const typeColor=t=>(state.subColors&&state.subColors[t])||(t==='سایر'?'#8896ab':SERCOL[Math.max(0,state.subs.indexOf(t))%SERCOL.length]);
+function xLabel(x,lx,cur,many){const parts=x.label.split(' '),sh=w=>w.length>9?w.slice(0,8)+'…':w,l1=sh(parts[0]),l2=sh(parts.slice(1).join(' '));return `<text x="${lx}" y="138" font-size="${many?7:8.5}" text-anchor="middle" fill="${cur?'#ff842d':'#738096'}" font-weight="${cur?700:400}"><tspan x="${lx}" dy="0">${esc(l1)}</tspan>${l2?`<tspan x="${lx}" dy="9">${esc(l2)}</tspan>`:''}</text>`}
+const tip=(x,v)=>`<title>${esc(x.label)}: برنامه ${hh(v.s)} ساعت · انجام ${hh(v.d)} ساعت · ${fa(v.s?Math.round(v.d/v.s*100):0)}٪ تحقق</title>`;
+function barSvg(data,max,n,step,drillable,t,date){
+  const fs=data.length*n>16?6:data.length*n>9?7.5:8.5;
+  return data.map((x,i)=>{
+    const slot=step*.82,bw=Math.max(5,Math.min(26,slot/n)),gx=10+i*step+(step-bw*n)/2,cur=date&&x.from<=t&&t<=x.to,lx=10+i*step+step/2;
+    return `<g class="trend-point" data-trend-key="${esc(x.key)}" style="cursor:${drillable?'pointer':'default'}">`+x.vals.map((v,k)=>{
+      const h=v.s/max*100,y=125-h,hd=v.s?v.d/v.s*h:0,xx=gx+k*bw,w=bw-1,c=v.color,wide=w>=17,txt=hh(v.d);
+      const pt=h>=14?(wide?`<text x="${xx+w/2}" y="121" font-size="9" font-weight="700" text-anchor="middle" fill="${hd>=12?'#fff':'#14243b'}">${txt}</text>`:`<text transform="translate(${xx+w/2+3},122) rotate(-90)" font-size="8" font-weight="700" fill="${hd>=16?'#fff':'#14243b'}">${txt}</text>`):'';
+      return `<rect x="${xx}" y="${y}" width="${w}" height="${Math.max(1,h)}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width=".6">${tip(x,v)}</rect><rect x="${xx}" y="${125-hd}" width="${w}" height="${Math.max(0,hd)}" rx="2" fill="${c}"/>${pt}<text x="${xx+w/2}" y="${y-2}" font-size="${fs}" text-anchor="middle" fill="#14243b">${v.s?hh(v.s):''}</text>`}).join('')+xLabel(x,lx,cur,data.length>8)+'</g>'}).join('');
+}
+function lineSvg(data,max,n,step,drillable,t,date){
+  const N=data.length,xs=i=>N===1?160:20+i*(280/(N-1));let o='<line x1="10" y1="125" x2="312" y2="125" stroke="#d8dfeb"/><line x1="10" y1="25" x2="312" y2="25" stroke="#eef1f6"/>';
+  for(let k=0;k<n;k++){const c=data[0].vals[k].color;
+    o+=`<polyline points="${data.map((x,i)=>xs(i)+','+(125-x.vals[k].s/max*100)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/><polyline points="${data.map((x,i)=>xs(i)+','+(125-x.vals[k].d/max*100)).join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="3 2.5" opacity=".85"/>`}
+  data.forEach((x,i)=>{const cx=xs(i),cur=date&&x.from<=t&&t<=x.to;
+    o+=`<g class="trend-point" data-trend-key="${esc(x.key)}" style="cursor:${drillable?'pointer':'default'}"><rect x="${cx-step/2}" y="14" width="${step}" height="118" fill="transparent"/>`+x.vals.map((v,k)=>`<circle cx="${cx}" cy="${125-v.s/max*100}" r="3" fill="${v.color}">${tip(x,v)}</circle><circle cx="${cx}" cy="${125-v.d/max*100}" r="2.4" fill="#fff" stroke="${v.color}" stroke-width="1.4"/>${v.s?`<text x="${cx}" y="${125-v.s/max*100-5-k*0}" font-size="7.5" text-anchor="middle" fill="#14243b">${hh(v.s)}</text>`:''}`).join('')+xLabel(x,cx,cur,N>8)+'</g>'});
+  return o;
+}
+function radarSvg(data,max,n){
+  const N=data.length;if(N<3)return '<text x="160" y="85" text-anchor="middle" fill="#738096" font-size="11">برای نمودار عنکبوتی حداقل ۳ محور لازم است</text>';
+  const cx=160,cy=88,R=56,ang=i=>-Math.PI/2+2*Math.PI*i/N,pt=(i,v)=>[cx+R*v*Math.cos(ang(i)),cy+R*v*Math.sin(ang(i))],P=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  let o='';[.25,.5,.75,1].forEach(r=>{o+=`<polygon points="${P(data.map((_,i)=>pt(i,r)))}" fill="none" stroke="#e3e8f1"/><text x="${cx+2}" y="${cy-R*r-1}" font-size="6.5" fill="#9aa6b8">${hh(max*r)}</text>`});
+  data.forEach((x,i)=>{const [ex,ey]=pt(i,1),c=Math.cos(ang(i)),lx=cx+(R+8)*c,ly=cy+(R+8)*Math.sin(ang(i))+3;o+=`<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#e3e8f1"/><text x="${lx}" y="${ly}" font-size="8" text-anchor="${c>.25?'start':c<-.25?'end':'middle'}" fill="#5b6b82">${esc(x.label.length>11?x.label.slice(0,10)+'…':x.label)}</text>`});
+  for(let k=0;k<n;k++){const c=data[0].vals[k].color;
+    o+=`<polygon points="${P(data.map((x,i)=>pt(i,x.vals[k].s/max)))}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="1.6"/><polygon points="${P(data.map((x,i)=>pt(i,x.vals[k].d/max)))}" fill="${c}" fill-opacity=".5" stroke="${c}" stroke-width="1"/>`;
+    data.forEach((x,i)=>{const [px,py]=pt(i,x.vals[k].s/max);o+=`<circle cx="${px}" cy="${py}" r="2.4" fill="${c}">${tip(x,x.vals[k])}</circle>`})}
+  return o;
+}
+function bubbleSvg(data,max,n,step,drillable,t,date){
+  const rMax=Math.min(15,step/2.1);let o='';[0,50,100].forEach(p=>{o+=`<line x1="22" y1="${125-p}" x2="312" y2="${125-p}" stroke="${p?'#eef1f6':'#d8dfeb'}"/><text x="2" y="${128-p}" font-size="7" fill="#9aa6b8">٪${fa(p)}</text>`});
+  data.forEach((x,i)=>{const bx=22+i*((290)/Math.max(1,data.length))+145/Math.max(1,data.length),cur=date&&x.from<=t&&t<=x.to;
+    o+=`<g class="trend-point" data-trend-key="${esc(x.key)}" style="cursor:${drillable?'pointer':'default'}">`+x.vals.map((v,k)=>{if(!v.s)return '';const p=v.d/v.s,r=3+Math.sqrt(v.s/max)*(rMax-3),off=(k-(n-1)/2)*Math.min(rMax*1.5,(290/Math.max(1,data.length))/(n+0.5));
+      return `<circle cx="${bx+off}" cy="${125-p*100}" r="${r}" fill="${v.color}" fill-opacity=".5" stroke="${v.color}">${tip(x,v)}</circle>${r>=8?`<text x="${bx+off}" y="${125-p*100+2.5}" font-size="7" text-anchor="middle" fill="#14243b">${hh(v.s)}</text>`:''}`}).join('')+xLabel(x,bx,cur,data.length>8)+'</g>'});
+  return o;
+}
+function gridData(){
+  const bs=dateBuckets(),date=TS.mode==='date',sers=TS.series||[],t=_today();let cols;
+  if(date)cols=sers.length?sers.map(s=>({label:s,test:x=>subKey(x.type)===s})):[{label:'مجموع',test:()=>true}];
+  else if(TS.lvl===1)cols=state.categories.filter(c=>c.kind!=='fixed'&&!c.hidden).map(c=>({label:c.name,test:x=>x.cat===c.name&&(!sers.length||sers.includes(subKey(x.type)))}));
+  else cols=[...state.subs,'سایر'].filter(s=>!sers.length||sers.includes(s)).map(s=>({label:s,test:x=>subKey(x.type)===s&&(!TS.cat||x.cat===TS.cat)}));
+  const rows=bs.map(b=>{const cells=cols.map(()=>({s:0,d:0}));
+    for(let d=b.from;d<=b.to;d=shift(d,1)){if(d<(state.startDate||'')||(TS.dim!=='day'&&d>t))continue;
+      instances(d).forEach(x=>{if(x.fixed)return;if(date&&TS.course&&x.cat!==TS.course)return;cols.forEach((c,i)=>{if(c.test(x)){cells[i].s+=x.mins;cells[i].d+=x.mins*x.progress/100}})})}
+    return{b,cells}});
+  return{cols,rows};
+}
+function gridHtml(){
+  const {cols,rows}=gridData(),tot=cols.map(()=>({s:0,d:0})),drill=TS.mode==='date'&&TS.dim!=='day';
+  const cell=c=>{if(!c.s)return '<td>—</td>';const p=c.d/c.s,bg=p>=.8?'#e4f6ec':p>=.5?'#fff3dc':'#fdeaea';return `<td style="background:${bg}">${hh(c.s)}/${hh(c.d)}</td>`};
+  return `<div style="overflow:auto"><table class="idxt"><thead><tr><th>بازه</th>${cols.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th>جمع</th></tr></thead><tbody>`+
+   rows.map(r=>{let rs=0,rd=0;r.cells.forEach((c,i)=>{rs+=c.s;rd+=c.d;tot[i].s+=c.s;tot[i].d+=c.d});return `<tr${drill?` data-grid-key="${esc(r.b.key)}" style="cursor:pointer"`:''}><td>${esc(r.b.label)}</td>${r.cells.map(cell).join('')}${cell({s:rs,d:rd})}</tr>`}).join('')+
+   `</tbody><tfoot><tr><td>جمع</td>${tot.map(cell).join('')}${cell(tot.reduce((a,c)=>({s:a.s+c.s,d:a.d+c.d}),{s:0,d:0}))}</tr></tfoot></table></div>`;
+}
+const CHART_NOTE={bar:'ارتفاع و عدد بالا = ساعت برنامه · بخش پررنگ و عدد داخل میله = ساعت تحقق',line:'خط پررنگ = ساعت برنامه · خط‌چین = ساعت تحقق',grid:'هر سلول: ساعت برنامه / ساعت تحقق؛ رنگ سلول = درصد تحقق',radar:'چندضلعی کم‌رنگ = برنامه · پررنگ = تحقق',bubble:'اندازهٔ حباب = ساعت برنامه · ارتفاع = درصد تحقق'};
 function renderTrend(){
-  const el=$('weekTrendChart');if(!el)return;if($('trSeries')&&$('trSeries').children.length!==serTypes().length)renderSeriesBox();
-  const date=TS.mode==='date',t=_today(),types=serTypes(),sers=date?(TS.series||[]):[];
+  const el=$('weekTrendChart');if(!el)return;if($('trSeries')&&$('trSeries').dataset.sig!==serTypes().join('|'))renderSeriesBox();
+  const date=TS.mode==='date',t=_today(),sers=TS.series||[],chart=TS.chart||'bar';
+  const tot=m=>Object.values(m).reduce((a,c)=>({s:a.s+c.s,d:a.d+c.d}),{s:0,d:0}),Z0={s:0,d:0};
   let data;
-  if(date){data=dateBuckets().map(b=>{const m=rangeTypes(b.from,b.to);return{...b,vals:sers.length?sers.map(s=>m[s]||{s:0,d:0}):[Object.values(m).reduce((a,c)=>({s:a.s+c.s,d:a.d+c.d}),{s:0,d:0})]}})}
-  else data=catData().map(x=>({...x,vals:[{s:x.s,d:x.d}]}));
+  if(date)data=dateBuckets().map(b=>{const m=rangeTypes(b.from,b.to);return{...b,vals:sers.length?sers.map(s=>({...(m[s]||Z0),color:typeColor(s)})):[{...tot(m),color:SERCOL[0]}]}});
+  else{let cd=catData();if(TS.lvl===2&&sers.length)cd=cd.filter(x=>sers.includes(x.key));
+    data=cd.map(x=>({...x,vals:TS.lvl===1&&sers.length?sers.map(s=>({...(x.bt[s]||Z0),color:typeColor(s)})):[{s:x.s,d:x.d,color:TS.lvl===2?typeColor(x.key):SERCOL[0]}]}))}
   if(data.length>12)data=data.slice(0,12);
   const n=Math.max(1,data[0]?.vals.length||1),step=300/Math.max(1,data.length),max=Math.max(1,...data.flatMap(x=>x.vals.map(v=>v.s)));
   const drillable=date?TS.dim!=='day':(TS.lvl===1&&!TS.cat);
-  const colOf=i=>sers.length?SERCOL[types.indexOf(sers[i])%SERCOL.length]:SERCOL[0];
-  const fs=data.length*n>16?5.5:data.length*n>9?7:8;
-  el.innerHTML=data.length?data.map((x,i)=>{
-    const slot=step*.8,bw=Math.max(4,Math.min(24,slot/n)),gx=10+i*step+(step-bw*n)/2,cur=date&&x.from<=t&&t<=x.to,lx=10+i*step+step/2,ly=data.length>8?178:184;
-    return `<g class="trend-point" data-trend-key="${esc(x.key)}" style="cursor:${drillable?'pointer':'default'}">`+x.vals.map((v,k)=>{
-      const h=v.s/max*100,y=125-h,hd=v.s?v.d/v.s*h:0,xx=gx+k*bw,w=bw-1,p=v.s?Math.round(v.d/v.s*100):0,c=colOf(k),wide=w>=15;
-      const pt=h>=14?(wide?`<text x="${xx+w/2}" y="122" font-size="7.5" font-weight="700" text-anchor="middle" fill="${hd>=10?'#fff':'#14243b'}">٪${fa(p)}</text>`:`<text transform="translate(${xx+w/2+2.2},123) rotate(-90)" font-size="6.5" font-weight="700" fill="${hd>=22?'#fff':'#14243b'}">٪${fa(p)}</text>`):'';
-      return `<rect x="${xx}" y="${y}" width="${w}" height="${Math.max(1,h)}" rx="2" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width=".6"><title>${esc(x.label)}${sers.length?' · '+esc(sers[k]):''}: برنامه ${hh(v.s)} ساعت · انجام ${hh(v.d)} ساعت · ${fa(p)}٪ تحقق</title></rect><rect x="${xx}" y="${125-hd}" width="${w}" height="${Math.max(0,hd)}" rx="2" fill="${c}"/>${pt}<text x="${xx+w/2}" y="${y-2}" font-size="${fs}" text-anchor="middle" fill="#14243b">${v.s?hh(v.s):''}</text>`}).join('')+`<text x="${lx}" y="${ly}" transform="rotate(-45 ${lx} ${ly})" font-size="${data.length>8?7:9}" text-anchor="end" fill="${cur?'#ff842d':'#738096'}" font-weight="${cur?700:400}">${esc(x.label.length>24?x.label.slice(0,23)+'…':x.label)}</text></g>`}).join(''):'<text x="160" y="75" text-anchor="middle" fill="#738096" font-size="12">داده‌ای برای نمایش نیست</text>';
+  el.style.display=chart==='grid'?'none':'';$('trGrid').style.display=chart==='grid'?'':'none';
+  if(chart==='grid')$('trGrid').innerHTML=gridHtml();
+  else el.innerHTML=data.length?({bar:barSvg,line:lineSvg,radar:radarSvg,bubble:bubbleSvg}[chart]||barSvg)(data,max,n,step,drillable,t,date):'<text x="160" y="75" text-anchor="middle" fill="#738096" font-size="12">داده‌ای برای نمایش نیست</text>';
   el._data=data;
-  $('trLegend').innerHTML=(sers.length?sers.map((s,k)=>`<span class="serchk"><i style="background:${colOf(k)}"></i>${esc(s)}</span>`).join(''):'<span class="serchk"><i style="background:'+SERCOL[0]+'"></i>'+(date?'مجموع':'همه')+'</span>')+'<span class="serchk muted">ارتفاع و عدد بالا = ساعت برنامه · بخش پررنگ و ٪ داخل میله = تحقق</span>';
-  $('trSeriesWrap').classList.toggle('hidden',!date);
+  const lg=sers.length?sers.map(s=>`<span class="serchk"><i style="background:${typeColor(s)}"></i>${esc(s)}</span>`).join(''):(!date&&TS.lvl===2?'':'<span class="serchk"><i style="background:'+SERCOL[0]+'"></i>مجموع</span>');
+  $('trLegend').innerHTML=(chart==='grid'?'':lg)+'<span class="serchk muted">'+CHART_NOTE[chart]+'</span>';
+  $('trCourseWrap').classList.toggle('hidden',!date);
   $('trDown').disabled=date?TS.dim==='day':(TS.lvl===2||!data.length);
   $('trUp').disabled=date?TS.dim==='year':(TS.lvl===1&&!TS.cat);
   $('trScopeWrap').classList.toggle('hidden',date);
@@ -215,7 +282,7 @@ function renderTrend(){
   document.querySelector('[data-tr="-1"]').textContent='‹ '+prevTxt;document.querySelector('[data-tr="1"]').textContent=nextTxt+' ›';
   let lab;if(date){const b=dateBuckets();lab=jalali(b[0].from)+' تا '+jalali(b[b.length-1].to)+(TS.course?' · '+TS.course:'')}else{const [f,to]=scopeRange();lab=jalali(f)+' تا '+jalali(to)+(TS.cat?' · '+TS.cat:' · همهٔ دروس')}
   $('trLabel').textContent=lab;
-  $('trDesc').textContent=date?({day:'هفت روز هفته؛ ',week:'هفت هفتهٔ منتهی به هفتهٔ انتخابی؛ ',month:'ماه‌های سال شمسی از فروردین تا اسفند؛ ',year:'سه سال شمسی؛ '}[TS.dim])+(TS.dim!=='day'?'روی ستون بزن تا Drill down شود (سال ← ماه ← هفته ← روز). ':'')+(sers.length?'':'برای مقایسهٔ شاخص‌ها، آن‌ها را تیک بزن.'):(TS.lvl===1&&!TS.cat?'سطح درس‌ها؛ روی ستون یک درس بزن تا ریز فعالیت‌هایش را ببینی.':'سطح ریز فعالیت'+(TS.cat?' درس '+TS.cat:' (همهٔ دروس)')+'.');
+  $('trDesc').textContent=date?({day:'هفت روز هفته؛ ',week:'هفت هفتهٔ منتهی به هفتهٔ انتخابی؛ ',month:'ماه‌های سال شمسی از فروردین (۱) تا اسفند (۱۲)؛ ',year:'سه سال شمسی؛ '}[TS.dim])+(TS.dim!=='day'?'روی ستون/ردیف بزن تا Drill down شود (سال ← ماه ← هفته ← روز). ':'')+(sers.length?'':'برای مقایسهٔ شاخص‌ها، آن‌ها را تیک بزن.'):(TS.lvl===1&&!TS.cat?'سطح درس‌ها؛ شاخص‌ها را تیک بزن تا برای هر درس یک میلهٔ جدا بیاید، یا روی یک درس بزن تا ریز فعالیت‌هایش را ببینی.':'سطح ریز فعالیت'+(TS.cat?' درس '+TS.cat:' (همهٔ دروس)')+(sers.length?' (فقط شاخص‌های تیک‌خورده)':'')+'.');
 }
 function trendDown(key){
   if(TS.mode==='date'){const i=DIMS.indexOf(TS.dim);if(i>0){if(key)TS.start=key;TS.dim=DIMS[i-1]}}
@@ -227,16 +294,20 @@ function trendUp(){
   else if(TS.lvl===2){TS.lvl=1;TS.cat=null}else TS.cat=null;
   fillDim();renderTrend();
 }
-function trendHtml(){return `<div class="row"><h3 style="margin:0">روند هفتگی</h3><div class="actions" style="margin:0"><button class="btn ghost" id="trFull" type="button" aria-label="تمام صفحه">⛶</button><button class="btn ghost" id="trDown" type="button" title="Drill down" aria-label="Drill down">↓</button><button class="btn ghost" id="trUp" type="button" title="Drill up" aria-label="Drill up">↑</button></div></div>
+function trendHtml(){return `<div class="row"><h3 style="margin:0">ترند</h3><div class="actions" style="margin:0"><button class="btn ghost" id="trFull" type="button" aria-label="تمام صفحه">⛶</button><button class="btn ghost" id="trDown" type="button" title="Drill down" aria-label="Drill down">↓</button><button class="btn ghost" id="trUp" type="button" title="Drill up" aria-label="Drill up">↑</button></div></div>
 <div class="formgrid"><label class="field">مبنای تحلیل<select id="trMode"><option value="date">تاریخ</option><option value="cat">فعالیت</option></select></label><label class="field">سطح تحلیل<select id="trDim"></select></label></div>
-<div id="trSeriesWrap"><label class="field">درس<select id="trCourse"></select></label><div class="muted">شاخص‌ها (هر کدام یک میله):</div><div class="chips" id="trSeries"></div></div>
+<label class="field">نوع نمودار<select id="trChart"><option value="bar">میله‌ای</option><option value="line">خطی</option><option value="grid">دو بعدی (جدول)</option><option value="radar">عنکبوتی (Spider)</option><option value="bubble">حبابی (Bubble)</option></select></label>
+<label class="field" id="trCourseWrap">درس<select id="trCourse"></select></label>
+<div id="trSeriesWrap"><div class="muted">شاخص‌ها (هر کدام یک میله):</div><div class="chips" id="trSeries"></div></div>
 <label class="field hidden" id="trScopeWrap">بازهٔ زمانی<select id="trScope"><option value="week">هفته</option><option value="month">ماه</option><option value="year">سال</option></select></label>
 <div class="row week-nav wknav"><button class="btn ghost sm" data-tr="-1" type="button">‹ هفته قبل</button><span class="muted" id="trLabel"></span><button class="btn ghost sm" data-tr="0" type="button">جاری</button><button class="btn ghost sm" data-tr="1" type="button">هفته بعد ›</button></div>
-<svg id="weekTrendChart" class="chart" viewBox="0 0 320 205" role="img" aria-label="نمودار روند پیشرفت"></svg><svg id="trendChart" style="display:none"></svg><div class="chips" id="trLegend" style="margin-top:6px"></div><div class="muted" id="trDesc"></div>`}
+<svg id="weekTrendChart" class="chart" viewBox="0 0 320 205" role="img" aria-label="نمودار روند پیشرفت"></svg><div id="trGrid" style="display:none"></div><svg id="trendChart" style="display:none"></svg><div class="chips" id="trLegend" style="margin-top:6px"></div><div class="muted" id="trDesc"></div>`}
 function bindTrend(){
   fillDim();renderSeriesBox();
   $('trMode').addEventListener('change',()=>{TS.mode=$('trMode').value;TS.cat=null;TS.lvl=1;fillDim();renderTrend()});
   $('trDim').addEventListener('change',()=>{if(TS.mode==='date')TS.dim=$('trDim').value;else{TS.lvl=+$('trDim').value;if(TS.lvl===1)TS.cat=null}renderTrend()});
+  $('trChart').addEventListener('change',()=>{TS.chart=$('trChart').value;renderTrend()});
+  $('trGrid').addEventListener('click',e=>{const r=e.target.closest('[data-grid-key]');if(r)trendDown(r.dataset.gridKey)});
   $('trScope').addEventListener('change',()=>{TS.scope=$('trScope').value;renderTrend()});
   $('trCourse').addEventListener('change',()=>{TS.course=$('trCourse').value;renderTrend()});
   $('trSeries').addEventListener('change',e=>{const c=e.target.closest('[data-ser]');if(!c)return;const v=c.dataset.ser;TS.series=c.checked?[...TS.series,v]:TS.series.filter(x=>x!==v);renderTrend()});
@@ -250,7 +321,7 @@ function bindTrend(){
 function twLabel(){const e=$('twLabel');if(e)e.textContent=jalali(weekStart(selectedDate))+' تا '+jalali(shift(weekStart(selectedDate),6))}
 /* ---------- برنامهٔ ماز: ایمپورت اکسل ---------- */
 const MAZ_SEED={"syl": [["زیست‌شناسی", 1, "یاخته‌های بافت عصبی", "یاخته‌های بافت عصبی"], ["زیست‌شناسی", 2, "ساختار دستگاه عصبی", "ساختار دستگاه عصبی"], ["زیست‌شناسی", 3, "گیرنده‌های حسی", "گیرنده‌های حسی"], ["زیست‌شناسی", 4, "حواس ویژه", "حواس ویژه"], ["زیست‌شناسی", 5, "گیرنده‌های حسی جانوران", "گیرنده‌های حسی جانوران"], ["زیست‌شناسی", 6, "استخوان‌ها و اسکلت", "استخوان‌ها و اسکلت"], ["ریاضی", 1, "روش تغییر متغیر برای حل معادله درجه ۲ - مجموع و حاصل‌ضرب ریشه‌های معادله درجه ۲", "تغییر متغیر، مجموع و حاصل‌ضرب"], ["ریاضی", 2, "تشکیل معادله درجه ۲ با استفاده از S و P", "تشکیل معادله با S و P"], ["ریاضی", 3, "ماکزیمم و مینیمم سهمی", "ماکزیمم و مینیمم سهمی"], ["ریاضی", 4, "صفرهای تابع درجه ۲ - یافتن تابع درجه دو از روی نمودار", "صفرهای تابع درجه ۲"], ["ریاضی", 5, "معادلات گویا", "معادلات گویا"], ["ریاضی", 6, "معادلات رادیکالی", "معادلات رادیکالی"], ["ریاضی", 7, "فاصله بین دو نقطه - مختصات نقطه وسط یک پاره‌خط", "فاصله دو نقطه و نقطه وسط"], ["ریاضی", 8, "یادآوری معادله خط - دو خط عمود بر هم و موازی", "معادله خط، عمود و موازی"], ["ریاضی", 9, "فاصله یک نقطه از یک خط", "فاصله نقطه از خط"], ["ریاضی", 10, "مفاهیم اولیه ترسیم - برخی خواص عمودمنصف و ترسیم آن", "ترسیم و عمودمنصف"], ["ریاضی", 11, "رسم خط عمود بر یک خط و رسم خط موازی - برخی خواص نیمساز و ترسیم آن", "عمود، موازی و نیمساز"], ["ریاضی", 12, "نسبت و تناسب - استدلال - قضیه تالس و تعمیم آن", "نسبت، تناسب و قضیه تالس"], ["ریاضی", 13, "برهان خلف - عکس یک قضیه - عکس قضیه تالس", "برهان خلف و عکس قضیه تالس"], ["ریاضی", 14, "قضیه‌های دوشرطی - مثال نقض", "قضیه‌های دوشرطی، مثال نقض"], ["ریاضی", 15, "یادآوری تشابه و قضیه اساسی تشابه", "تشابه و قضیه اساسی تشابه"], ["ریاضی", 16, "برخی روابط طولی در مثلث قائم‌الزاویه", "روابط طولی در مثلث قائم‌الزاویه"], ["زمین‌شناسی", 1, "آفرینش کیهان و فرآیند آفرینش جهان - تشکیل عناصر - کهکشان راه شیری - سامانه خورشیدی", "آفرینش کیهان و سامانه خورشیدی"], ["زمین‌شناسی", 2, "تکوین زمین و آغاز زندگی در آن - سن زمین", "تکوین زمین و سن زمین"], ["زمین‌شناسی", 3, "زمان در زمین‌شناسی - تغییرات آب و هوایی - علم و زندگی و کارآفرینی", "زمان در زمین‌شناسی"], ["زمین‌شناسی", 4, "منابع معدنی در زندگی ما - غلظت عناصر در پوسته زمین - کانی‌های سیلیکاتی", "منابع معدنی و کانی‌های سیلیکاتی"], ["زمین‌شناسی", 5, "سری واکنش بوون - کانه و کانسنگ - طبقه‌بندی کانسنگ‌ها", "سری بوون و کانسنگ‌ها"], ["زمین‌شناسی", 6, "اکتشاف معدن - استخراج معدن و فرآوری ماده معدنی - گوهرها", "اکتشاف و استخراج معدن، گوهرها"], ["زمین‌شناسی", 7, "سوخت‌های فسیلی - علم و زندگی و کارآفرینی", "سوخت‌های فسیلی"], ["زمین‌شناسی", 8, "آب جاری - آب زیرزمینی", "آب جاری و زیرزمینی"], ["فیزیک", 1, "بار الکتریکی - پایستگی و کوانتیده بودن بار الکتریکی", "بار الکتریکی"], ["فیزیک", 2, "قانون کولن - برهم‌نهی نیروهای الکتروستاتیکی", "قانون کولن"], ["فیزیک", 3, "میدان الکتریکی - میدان الکتریکی حاصل از یک ذره باردار", "میدان الکتریکی"], ["فیزیک", 4, "برآیند میدان‌های الکتریکی - قواعد رسم خطوط میدان", "برآیند میدان‌ها"], ["فیزیک", 5, "میدان الکتریکی یکنواخت - نیروی وارد بر بار در میدان الکتریکی", "میدان یکنواخت و نیرو"], ["فیزیک", 6, "انرژی پتانسیل الکتریکی", "انرژی پتانسیل الکتریکی"], ["فیزیک", 7, "پتانسیل الکتریکی - رابطه اختلاف پتانسیل دو نقطه و اندازه میدان الکتریکی یکنواخت", "پتانسیل الکتریکی"], ["فیزیک", 8, "توزیع بار الکتریکی در اجسام رسانا", "توزیع بار در رساناها"], ["فیزیک", 9, "تعریف خازن - باردار کردن خازن - ظرفیت خازن", "خازن و ظرفیت"], ["فیزیک", 10, "ظرفیت خازن تخت - فروریزش الکتریکی - انرژی خازن", "خازن تخت و انرژی خازن"], ["شیمی", 1, "منابع شیمیایی و نقش آن در زندگی - الگوها و روندها در رفتار مواد و عنصرها", "منابع شیمیایی و روندها"], ["شیمی", 2, "رفتار عنصرها و شعاع اتم", "رفتار عنصرها و شعاع اتم"], ["شیمی", 3, "دنیای رنگی با عنصرهای دسته d", "عنصرهای دستهٔ d"], ["شیمی", 4, "عنصرها به چه شکلی در طبیعت یافت می‌شوند؟ - عنصر طلا، ویژگی‌ها و کاربردها", "طلا و یافت عنصرها"], ["شیمی", 5, "واکنش‌پذیری عنصرها - شناسایی کاتیون‌های آهن در ترکیبات - دنیای واقعی واکنش‌ها", "واکنش‌پذیری عنصرها"], ["شیمی", 6, "مفهوم درصد خلوص و مسائل آن", "درصد خلوص"], ["شیمی", 7, "مفهوم بازده درصدی و مسائل آن - گنج‌های اعماق دریا - جریان فلز بین محیط زیست و جامعه", "بازده درصدی"], ["شیمی", 8, "کربن استخوان‌بندی هیدروکربن‌ها - هیدروکربن‌های زنجیری (آلکان - آلکن - آلکین)", "هیدروکربن‌ها"]], "plan": [["1405/08/30", "زیست‌شناسی", "1", ""], ["1405/09/02", "زیست‌شناسی", "2", ""], ["1405/09/05", "زیست‌شناسی", "3", ""], ["1405/09/06", "زیست‌شناسی", "4", ""], ["1405/08/30", "ریاضی", "1 و 2", ""], ["1405/09/03", "ریاضی", "3 و 4", ""], ["1405/09/05", "ریاضی", "5 و 6", ""], ["1405/09/06", "ریاضی", "7 تا 9", ""], ["1405/09/04", "زمین‌شناسی", "1 و 2", ""], ["1405/09/05", "زمین‌شناسی", "3 و 4", ""], ["1405/09/06", "زمین‌شناسی", "5 و 6", ""], ["1405/09/01", "فیزیک", "1 و 2", ""], ["1405/09/03", "فیزیک", "3 و 4", ""], ["1405/09/05", "فیزیک", "5 و 6", ""], ["1405/09/06", "فیزیک", "7 و 8", ""], ["1405/09/05", "شیمی", "1 و 2", ""], ["1405/09/06", "شیمی", "3 و 4", ""], ["1405/09/07", "زیست‌شناسی", "5", ""], ["1405/09/08", "زیست‌شناسی", "6", ""], ["1405/09/07", "ریاضی", "10 و 11", ""], ["1405/09/08", "ریاضی", "12 و 13", ""], ["1405/09/09", "ریاضی", "14 و 15", ""], ["1405/09/10", "ریاضی", "16", ""], ["1405/09/09", "زمین‌شناسی", "7", ""], ["1405/09/10", "زمین‌شناسی", "8", ""], ["1405/09/07", "شیمی", "5 و 6", ""], ["1405/09/09", "شیمی", "7", ""], ["1405/09/10", "شیمی", "8", ""]], "exams": [["1405/09/13", "آزمون ماز"]]};
-window.__maz=()=>({mazImport,testMins,classCounts,nk});
+window.__maz=()=>({mazImport,testMins,classCounts,nk,parseTemplateWb,applyTemplate,revertPlan,changePassword,TPL_SEED});
 const trunc=(t,n=30)=>t.length>n?t.slice(0,n-1)+'…':t;
 function parseUnits(txt){const t=toEn(String(txt??'')),out=[],re=/(\d+)\s*(?:تا|-|–)\s*(\d+)/g;let m;while((m=re.exec(t)))for(let i=+m[1];i<=+m[2];i++)out.push(i);(t.replace(re,' ').match(/\d+/g)||[]).forEach(n=>out.push(+n));return [...new Set(out)].sort((a,b)=>a-b)}
 function mazLabel(iso,cat){const P=state.mazPlan||{};if(P[iso]&&P[iso][cat])return P[iso][cat];if(state.cfg&&state.cfg.mazCarry===false)return '';for(let i=1;i<=6;i++){const d=shift(iso,-i);if(P[d]&&P[d][cat])return P[d][cat]}return ''}
@@ -288,76 +359,127 @@ function mazCardHtml(){return `<h3>برنامهٔ ماز (ایمپورت اکس�
 <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mzCarry" style="width:auto"> تست‌های روزِ بدون واحد، آخرین واحد قبلی (حداکثر ۶ روز) را بگیرند</label>
 <div class="muted" id="mzStat"></div>`}
 
-/* ---------- برنامه‌ریز نسخه ۶: جلسات ۶۰ دقیقه‌ای تست، پر کردن کسری، شام و استراحت ---------- */
-const BASE_ID=/^b\d+$/,DAY_START=['18:00','16:00','16:00','18:30','18:00','09:00','09:00'];
-const dayEnd=d=>toMin((d===4||d===5)?(state.cfg.endFree||'24:00'):(state.cfg.endSchool||'23:00'));
-function planPrepare(){ // برنامه‌های قبلی v6 را برمی‌گرداند تا ایدمپوتنت باشد
-  if(state.cfg.planV6)revertPlan(true);
-}
+/* ---------- تمپلیت اکسل، پروفایل‌ها و بازنشانی ---------- */
+const TPL_SEED={"classMin": null, "school": ["حسابان×۴، فیزیک×۲، تاریخ، ورزش", "دینی×۲، شیمی×۲، نگارش، ادبیات، فیزیک×۲", "عربی×۲، مطالعه×۳، تست شیمی، محیط زیست، آزمون", "ادبیات×۲، زیست‌شناسی×۴، زبان×۲", "زمین‌شناسی×۲ (یک زنگ مشاوره)، شیمی×۲، فیزیک، تست فیزیک، حسابان×۲", "", ""], "courses": [{"name": "زیست‌شناسی", "icon": "🧬", "z": 4, "sp": true, "G": 90, "H": 60, "kind": "درسی", "E": 60, "F": 210, "I": 120, "J": 6.5, "maz": 12}, {"name": "شیمی", "icon": "⚗️", "z": 4, "sp": true, "G": 70, "H": 60, "kind": "درسی", "E": 60, "F": 210, "I": 90, "J": 6.0, "maz": 9}, {"name": "فیزیک", "icon": "🧲", "z": 5, "sp": true, "G": 30, "H": 90, "kind": "درسی", "E": 60, "F": 240, "I": 60, "J": 6.0, "maz": 8}, {"name": "حسابان", "icon": "📐", "z": 6, "sp": true, "G": 30, "H": 90, "kind": "درسی", "E": 90, "F": 300, "I": 60, "J": 7.5, "maz": 10}, {"name": "زمین‌شناسی", "icon": "🌍", "z": 2, "sp": true, "G": 30, "H": 60, "kind": "درسی", "E": 30, "F": 90, "I": 30, "J": 2.5, "maz": 3}, {"name": "ادبیات", "icon": "📖", "z": 4, "sp": false, "G": 0, "H": null, "kind": "درسی", "E": 30, "F": 90, "I": 0, "J": 2.0, "maz": 3}, {"name": "دینی", "icon": "📘", "z": 2, "sp": false, "G": 0, "H": null, "kind": "درسی", "E": 30, "F": 60, "I": 0, "J": 1.5, "maz": 1.5}, {"name": "عربی", "icon": "📜", "z": 2, "sp": false, "G": 0, "H": null, "kind": "درسی", "E": 30, "F": 60, "I": 0, "J": 1.5, "maz": 2}, {"name": "محیط زیست", "icon": "🌱", "z": 1, "sp": false, "G": 0, "H": null, "kind": "درسی", "E": 0, "F": 30, "I": 0, "J": 0.5, "maz": null}, {"name": "تاریخ", "icon": "🏛️", "z": 1, "sp": false, "G": 0, "H": null, "kind": "درسی", "E": 0, "F": 30, "I": 0, "J": 0.5, "maz": null}, {"name": "پیانو", "icon": "🎹", "kind": "فوق‌برنامه", "J": 4.5}, {"name": "ورزش", "icon": "🏋️", "kind": "فوق‌برنامه", "J": 5}, {"name": "مدرسه", "icon": "🏫", "kind": "ثابت", "J": 0}, {"name": "شام و استراحت", "icon": "🍽️", "kind": "ثابت", "J": 3.5}], "plan": [["مدرسه", "مدرسه", 0, "07:00", "15:00", "", ""], ["باشگاه", "ورزش", 0, "15:00", "17:30", "", ""], ["حل تمرین فیزیک", "فیزیک", 0, "18:00", "19:30", "", ""], ["حل تمرین حسابان", "حسابان", 0, "19:30", "20:00", "", ""], ["شام و استراحت", "شام و استراحت", 0, "20:00", "20:30", "", ""], ["تمرین پیانو", "پیانو", 0, "20:30", "21:00", "", ""], ["پیش‌خوانی شیمی", "شیمی", 0, "21:00", "21:30", "", ""], ["پیش‌خوانی فیزیک", "فیزیک", 0, "21:30", "22:00", "", ""], ["پیش‌خوانی ادبیات", "ادبیات", 0, "22:00", "22:30", "", ""], ["پیش‌خوانی دینی", "دینی", 0, "22:30", "23:00", "", ""], ["مدرسه", "مدرسه", 1, "07:00", "15:00", "", ""], ["حل تمرین حسابان", "حسابان", 1, "16:00", "18:00", "", ""], ["حل تمرین حسابان", "حسابان", 1, "18:30", "19:30", "", ""], ["حل تمرین تاریخ", "تاریخ", 1, "19:30", "20:00", "", ""], ["شام و استراحت", "شام و استراحت", 1, "20:00", "20:30", "", ""], ["حل تمرین شیمی", "شیمی", 1, "20:30", "22:00", "", ""], ["پیش‌خوانی عربی", "عربی", 1, "22:00", "22:30", "", ""], ["مدرسه", "مدرسه", 2, "07:00", "15:00", "", ""], ["حل تمرین شیمی", "شیمی", 2, "16:00", "16:30", "", ""], ["حل تمرین فیزیک", "فیزیک", 2, "16:30", "18:00", "", ""], ["حل تمرین ادبیات", "ادبیات", 2, "18:30", "19:30", "", ""], ["حل تمرین دینی", "دینی", 2, "19:30", "20:00", "", ""], ["شام و استراحت", "شام و استراحت", 2, "20:00", "20:30", "", ""], ["تمرین پیانو", "پیانو", 2, "20:30", "21:00", "", ""], ["حل تمرین دینی", "دینی", 2, "21:00", "21:30", "", ""], ["حل تمرین عربی", "عربی", 2, "21:30", "22:00", "", ""], ["پیش‌خوانی زیست‌شناسی", "زیست‌شناسی", 2, "22:00", "23:00", "", ""], ["مدرسه", "مدرسه", 3, "07:00", "15:00", "", ""], ["کلاس پیانو", "پیانو", 3, "15:00", "18:00", "", ""], ["حل تمرین عربی", "عربی", 3, "18:00", "18:30", "", ""], ["حل تمرین محیط زیست", "محیط زیست", 3, "18:30", "19:00", "", ""], ["حل تمرین زیست‌شناسی", "زیست‌شناسی", 3, "19:00", "20:00", "", ""], ["شام و استراحت", "شام و استراحت", 3, "20:00", "20:30", "", ""], ["حل تمرین زیست‌شناسی", "زیست‌شناسی", 3, "20:30", "21:00", "", ""], ["پیش‌خوانی شیمی", "شیمی", 3, "21:00", "21:30", "", ""], ["پیش‌خوانی حسابان", "حسابان", 3, "21:30", "22:00", "", ""], ["پیش‌خوانی زمین‌شناسی", "زمین‌شناسی", 3, "22:00", "22:30", "", ""], ["مدرسه", "مدرسه", 4, "07:00", "15:00", "", ""], ["باشگاه", "ورزش", 4, "15:00", "17:30", "", ""], ["حل تمرین زیست‌شناسی", "زیست‌شناسی", 4, "18:00", "20:00", "", ""], ["شام و استراحت", "شام و استراحت", 4, "20:00", "20:30", "", ""], ["حل تمرین ادبیات", "ادبیات", 4, "20:30", "21:00", "", ""], ["حل تمرین شیمی", "شیمی", 4, "21:00", "22:30", "", ""], ["حل تمرین فیزیک", "فیزیک", 4, "23:00", "24:00", "", ""], ["حل تمرین حسابان", "حسابان", 5, "09:00", "10:30", "", ""], ["حل تمرین زمین‌شناسی", "زمین‌شناسی", 5, "10:30", "11:00", "", ""], ["حل تمرین زمین‌شناسی", "زمین‌شناسی", 5, "11:30", "12:30", "", ""], ["تست حسابان", "حسابان", 5, "12:30", "13:00", "", ""], ["تست حسابان", "حسابان", 5, "14:00", "14:30", "", ""], ["تست زیست‌شناسی", "زیست‌شناسی", 5, "14:30", "15:30", "", ""], ["تست فیزیک", "فیزیک", 5, "15:30", "16:00", "", ""], ["تمرین پیانو", "پیانو", 5, "16:00", "16:30", "", ""], ["تست فیزیک", "فیزیک", 5, "16:30", "17:00", "", ""], ["تست شیمی", "شیمی", 5, "17:00", "17:30", "", ""], ["شام و استراحت", "شام و استراحت", 5, "20:00", "20:30", "", ""], ["تست زیست‌شناسی", "زیست‌شناسی", 6, "09:00", "10:00", "", ""], ["تست شیمی", "شیمی", 6, "10:00", "11:00", "", ""], ["تست زمین‌شناسی", "زمین‌شناسی", 6, "11:30", "12:00", "", ""], ["پیش‌خوانی فیزیک", "فیزیک", 6, "12:00", "12:30", "", ""], ["پیش‌خوانی حسابان", "حسابان", 6, "12:30", "13:00", "", ""], ["پیش‌خوانی حسابان", "حسابان", 6, "14:00", "14:30", "", ""], ["شام و استراحت", "شام و استراحت", 6, "20:00", "20:30", "", ""]]};
+const mr=(x,m=30)=>Math.floor(x/m+0.5)*m;
+function tnum(v){const n=parseFloat(toEn(String(v??'')).replace(/[٫,]/g,'.'));return isFinite(n)?n:NaN}
+function tTime(v){if(typeof v==='number'&&v>0&&v<=1){const m=Math.round(v*1440);return pad(Math.floor(m/60))+':'+pad(m%60)}return toEn(String(v||'').trim())}
+const dayIdxOf=s=>DAYS.findIndex(d=>nk(d)===nk(s));
 function revertPlan(silent){
   const p=state.cfg.planV6;if(!p)return;
   state.activities=state.activities.filter(a=>!String(a.id).startsWith('v6-'));
   (p.arch||[]).forEach(r=>{const i=state.archive.findIndex(a=>a.id===r.id);if(i>=0){const a=state.archive.splice(i,1)[0];if(r.until0)a.until=r.until0;else delete a.until;state.activities.push(a)}});
   Object.keys(p.targets||{}).forEach(n=>{const c=catOf(n);if(c)c.target=p.targets[n]});
+  if(p.school)state.school=p.school;
   delete state.cfg.planV6;if(!silent){save();toast('برنامهٔ قبلی بازگردانده شد')}
 }
-function replan(){
-  ensure();planPrepare();
-  const eff=shift(todayISO(),1),cc=classCounts(),cm=state.cfg.classMin,special=c=>c.kind==='study'&&state.cfg.special[nk(c.name)];
-  const olds=state.activities.filter(a=>BASE_ID.test(a.id)&&(a.repeat==='weekly'||!a.repeat)&&catOf(a.cat)?.kind==='study');
-  const oldIds=new Set(olds.map(a=>a.id));
-  const isTest=a=>isT(typeOf(a))&&special(catOf(a.cat));
-  const busy=Array.from({length:7},(_,d)=>{const b=Array(48).fill(false);for(let c=0;c<48;c++)if(c*30<toMin(DAY_START[d])||c*30>=dayEnd(d))b[c]=true;return b});
-  const mark=(d,s,e)=>{for(let c=Math.floor(s/30);c<Math.ceil(e/30);c++)if(c>=0&&c<48)busy[d][c]=true};
-  state.activities.filter(a=>!oldIds.has(a.id)&&(a.repeat==='weekly'||!a.repeat)).forEach(a=>(a.slots||[]).forEach(x=>mark(+x.day,toMin(x.start),toMin(x.end))));
-  for(let d=0;d<7;d++)mark(d,20*60+30,21*60);for(const d of [5,6])mark(d,13*60,14*60);
-  const free=(d,n)=>{for(let i=0;i<=48-n;i++){let ok=true;for(let k=0;k<n;k++)if(busy[d][i+k]){ok=false;break}if(ok)return i}return -1};
-  const take=(d,i,n)=>{for(let k=0;k<n;k++)busy[d][i+k]=true};
-  const freeCnt=d=>busy[d].filter(x=>!x).length;
-  // ۱) فشرده‌سازی بلوک‌های غیرتست
-  const items=[];olds.filter(a=>!isTest(a)).forEach(a=>(a.slots||[]).forEach(x=>items.push({a,day:+x.day,start:toMin(x.start),n:Math.round(dur(x.start,x.end)/30)})));
-  items.sort((x,y)=>x.day-y.day||x.start-y.start);const dropped=[],slotsOf={};
-  for(const it of items){const i=free(it.day,it.n);if(i<0){dropped.push(it.a.title+' '+DAYS[it.day]);continue}take(it.day,i,it.n);(slotsOf[it.a.id]=slotsOf[it.a.id]||[]).push({day:it.day,start:fromMin(i*30),end:fromMin((i+it.n)*30)})}
-  // ۲) جلسات تست ۶۰ دقیقه‌ای
-  const courses=state.categories.filter(special),placed=[],used={},S={},report=[];
-  const clsDay=(c,d)=>parseDay(state.school[d]).some(nm=>periodCat(nm)===c.name);
-  courses.forEach(c=>{S[c.name]=Math.ceil((cc[nk(c.name)]||0)*cm/60);used[c.name]=[]});
-  const place=(c,gain)=>{let best=null;for(let d=0;d<7;d++){if(used[c.name].includes(d))continue;const i=free(d,2);if(i<0)continue;const md=used[c.name].length?Math.min(...used[c.name].map(x=>Math.abs(x-d))):3;const sc=(clsDay(c,d)?3:0)+md*1.2+freeCnt(d)/12;if(!best||sc>best.sc)best={d,i,sc}}
-    if(!best){for(let d=0;d<7&&!best;d++){const i=free(d,2);if(i>=0)best={d,i}}}if(!best)return false;
-    take(best.d,best.i,2);used[c.name].push(best.d);placed.push({cat:c.name,day:best.d,start:fromMin(best.i*30),end:fromMin((best.i+2)*30)});return true};
-  const order=courses.slice().sort((a,b)=>S[b.name]-S[a.name]||a.name.localeCompare(b.name));
-  const maxS=Math.max(0,...Object.values(S));
-  for(let k=0;k<maxS;k++)for(const c of order)if(k<S[c.name]&&!place(c))report.push('جای کافی برای یک جلسهٔ تست '+c.name+' نبود');
-  // ۳) مازاد: بر اساس فاصله تا ساعت‌های کارنمای ماز
-  const plannedMin=cat=>Object.values(slotsOf).length&&0;
-  const minsOf=n=>{let s=placed.filter(p=>p.cat===n).reduce((t,p)=>t+60,0);olds.filter(a=>a.cat===n&&!isTest(a)).forEach(a=>(slotsOf[a.id]||[]).forEach(x=>s+=dur(x.start,x.end)));return s};
-  let total=0;state.categories.filter(c=>c.kind==='study').forEach(c=>total+=minsOf(c.name));
-  const cap=(+state.cfg.weekCapH||40)*60;let extra=0;
-  for(;;){if(total+60>cap)break;let c0=null,g0=59;for(const c of courses){const g=(state.cfg.maz[nk(c.name)]?.hours||0)*60-minsOf(c.name);if(g>g0){g0=g;c0=c}}if(!c0)break;
-    used[c0.name]=used[c0.name].length>=7?[]:used[c0.name];if(!place(c0))break;total+=60;extra++}
-  // ۴) ساخت فعالیت‌ها
-  const mk=[];
-  olds.filter(a=>!isTest(a)).forEach(a=>{if(slotsOf[a.id])mk.push({...a,id:'v6-'+a.id,slots:slotsOf[a.id],from:eff,until:a.until&&a.until>eff?a.until:undefined})});
-  courses.forEach(c=>{const sl=placed.filter(p=>p.cat===c.name).sort((x,y)=>x.day-y.day||x.start.localeCompare(y.start)).map(p=>({day:p.day,start:p.start,end:p.end}));if(sl.length)mk.push({id:'v6-t-'+nk(c.name),title:'تست '+c.name,cat:c.name,desc:'جلسهٔ ۶۰ دقیقه‌ای',repeat:'weekly',slots:sl,from:eff})});
-  if(!catOf('شام و استراحت'))state.categories.push({name:'شام و استراحت',icon:'🍽️',target:0,kind:'fixed',hidden:true});
-  mk.push({id:'v6-dinner',title:'شام و استراحت',cat:'شام و استراحت',desc:'',hide:true,repeat:'weekly',slots:DAYS.map((_,day)=>({day,start:'20:30',end:'21:00'})),from:eff});
-  const arch=[],targets={},before={};
-  state.categories.filter(c=>c.kind==='study').forEach(c=>{before[c.name]=testMins(c.name)});
-  olds.forEach(a=>{arch.push({id:a.id,until0:a.until||null});a.until=shift(eff,-1);state.archive.push(a)});
-  state.activities=state.activities.filter(a=>!oldIds.has(a.id)).concat(mk);
-  state.categories.filter(c=>c.kind==='study').forEach(c=>{const m=schedMins(c.name);targets[c.name]=c.target;if(m>0)c.target=m});
-  const rows=courses.map(c=>`${c.name}: تست ${fa(Math.round(before[c.name]/60*10)/10)} ← ${fa(placed.filter(p=>p.cat===c.name).length)} جلسه ۶۰ دقیقه‌ای (لازم ${fa(Math.round((cc[nk(c.name)]||0)*cm))} دقیقه)`);
-  const tot=state.categories.filter(c=>c.kind==='study').reduce((s,c)=>s+schedMins(c.name),0);
-  state.cfg.planV6={eff,arch,targets,stat:rows.concat([`مازاد بر اساس فاصله تا ماز: ${fa(extra)} جلسه`,`مجموع مطالعهٔ هفتگی: ${hr(tot)} ساعت (سقف ${fa(state.cfg.weekCapH||40)})`],dropped.length?['حذف‌شده به‌دلیل نبود جا: '+dropped.join('، ')]:[],report)};
-  save();return state.cfg.planV6;
+function testMins(cat){return state.activities.filter(a=>a.cat===cat&&(a.repeat==='weekly'||!a.repeat)&&isTst(typeOf(a))).reduce((s,a)=>s+actMins(a),0)}
+function parseTemplateWb(wb){
+  const find=k=>wb.SheetNames.find(x=>nk(x)===k)||wb.SheetNames.find(x=>nk(x).includes(k));
+  const get=k=>{const n=find(k);return n?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}):null};
+  const plan=get('برنامههفتگی'),crs=get('دروس'),cls=get('کلاسهای');
+  if(!plan||!crs||!cls)throw Error('برگه‌های «برنامه هفتگی»، «دروس» و «کلاس‌های مدرسه» لازم‌اند');
+  const school=Array(7).fill(''),errs=[];let classMin=50;
+  for(const r of cls.slice(1)){const k=nk(r[0]);if(k.startsWith('مدتهرزنگ')){const v=tnum(r[1]);if(v>0)classMin=v;continue}const i=dayIdxOf(r[0]);if(i>=0)school[i]=String(r[1]||'').trim()}
+  const courses=[];
+  for(const r of crs.slice(1)){
+    const name=String(r[0]||'').trim();if(!name)continue;if(nk(name)==='جمع')break;
+    const kind=String(r[10]||'درسی').trim(),study=nk(kind)==='درسی',z=tnum(r[2])||0,sp=r[3]===1||r[3]==='1'||nk(r[3])==='بله',G=tnum(r[6])||0;let H=tnum(r[7]);
+    let J=tnum(r[9]);
+    if(study){if(!(H>0)&&sp)H=mr(z*0.5*classMin)||30;const noPre=['محیطزیست','تاریخ'].includes(nk(name));
+      const E=noPre?0:mr(z*(sp?0.25:0.15)*classMin),F=mr(sp?z*classMin:z/2*classMin),I=sp&&H>0&&G>0?mr(H/60*G*1.2):0;J=(E+F+I)/60}
+    courses.push({name,icon:String(r[1]||'').trim(),z,sp,G,H:H>0?H:0,kind,J:isNaN(J)?0:J,maz:isNaN(tnum(r[11]))?null:tnum(r[11])});
+  }
+  const rows=[];
+  for(const r of plan.slice(1)){const title=String(r[0]||'').trim();if(!title)continue;const date=String(r[7]??'').trim(),di=dayIdxOf(r[2]);if(di<0&&!date){errs.push(title+' (روز نامعتبر)');continue}
+    rows.push([title,String(r[1]||'').trim(),di,tTime(r[3]),tTime(r[4]),String(r[6]||'').trim(),date])}
+  if(!rows.length)throw Error('برگهٔ «برنامه هفتگی» خالی است');
+  return{classMin,school,courses,plan:rows,errs};
 }
-function testMins(cat){return state.activities.filter(a=>a.cat===cat&&(a.repeat==='weekly'||!a.repeat)&&isT(typeOf(a))).reduce((s,a)=>s+actMins(a),0)}
-function planCardHtml(){return `<h3>برنامهٔ پیشنهادی (جلسات ۶۰ دقیقه‌ای)</h3><p class="muted" style="margin-top:0">جلسات تست/حل تمرین هر درس تخصصی ۶۰ دقیقه‌ای می‌شود، کسری نسبت به زنگ‌ها پر می‌شود، شام و استراحت ۲۰:۳۰ تا ۲۱ ثابت می‌شود و مازاد بر اساس فاصله تا ساعت‌های ماز تقسیم می‌شود. برنامه از فردا اجرا می‌شود و سوابق قبلی حفظ می‌ماند.</p>
-<div class="formgrid"><label class="field">پایان مطالعه شب‌های مدرسه<input id="p6End1" class="clock-input" inputmode="numeric"></label><label class="field">پایان مطالعه شب‌های تعطیلی (چهارشنبه و پنجشنبه)<input id="p6End2" class="clock-input" inputmode="numeric"></label></div>
-<label class="field">سقف مطالعهٔ هفتگی (ساعت)<input id="p6Cap" inputmode="numeric"></label>
-<div class="actions"><button class="btn primary" id="p6Apply" type="button">اعمال برنامهٔ جدید از فردا</button><button class="btn" id="p6Revert" type="button">بازگردانی برنامهٔ قبلی</button></div>
-<div class="muted" id="p6Stat" style="line-height:1.9"></div>`}
-function renderPlanStat(){const e=$('p6Stat');if(!e)return;const p=state.cfg.planV6;e.innerHTML=p?`<b>اعمال‌شده از ${jalali(p.eff)}</b><br>`+p.stat.map(esc).join('<br>'):'هنوز اعمال نشده است.';if(document.activeElement?.id!=='p6End1'){$('p6End1').value=state.cfg.endSchool||'23:00';$('p6End2').value=state.cfg.endFree||'24:00';$('p6Cap').value=state.cfg.weekCapH||40}}
+function applyTemplate(seed,{reset=false}={}){
+  ensure();const eff=reset?null:shift(todayISO(),1);
+  if(state.cfg.planV6)revertPlan(true);
+  const kindOf=k=>nk(k)==='درسی'?'study':nk(k).startsWith('فوق')?'extra':'fixed';
+  const cats=seed.courses.map(c=>({name:c.name,icon:c.icon||'🗂️',target:Math.round((c.J||0)*60),kind:kindOf(c.kind),...(nk(c.name)==='شامواستراحت'?{hidden:true}:{})}));
+  const targets={};
+  if(reset)state.categories=cats;
+  else cats.forEach(c=>{const o=catOf(c.name);if(o){targets[o.name]=o.target;Object.assign(o,c)}else state.categories.push(c)});
+  state.cfg.classMin=seed.classMin||50;state.cfg.special={};
+  seed.courses.forEach(c=>{if(kindOf(c.kind)!=='study')return;const k=nk(c.name);state.cfg.special[k]=!!c.sp;const old=state.cfg.maz[k]||{};state.cfg.maz[k]={hours:c.maz??old.hours??0,tests:c.G||0,sec:c.H||old.sec||60}});
+  const oldSchool=state.school.slice();state.school=seed.school.slice();
+  // فعالیت‌ها
+  const g=new Map();
+  seed.plan.forEach(r=>{const [title,cat,day,start,end,desc,date]=r,iso=date?cellDate(date):null,key=title+'|'+cat+'|'+(iso||'');let a=g.get(key);
+    if(!a){a={id:'v6-'+g.size,title,cat,desc:desc||'',repeat:iso?'once':'weekly',slots:[],...(nk(cat)==='شامواستراحت'?{hide:true}:{})};if(iso){a.date=iso;a.start=start;a.end=end}if(eff)a.from=eff;g.set(key,a)}
+    if(!iso)a.slots.push({day:+day,start,end})});
+  const mk=[...g.values()];
+  if(reset){state.activities=mk;state.archive=[];delete state.cfg.planV6;state.subs=CORE_SUBS.slice();state.subColors={};state.cfg.subsV8=true}
+  else{const arch=[];state.activities.forEach(a=>{arch.push({id:a.id,until0:a.until||null});a.until=shift(eff,-1);state.archive.push(a)});state.activities=mk;state.cfg.planV6={eff,arch,targets,school:oldSchool}}
+  state.cfg.tplApplied=true;state.cfg.tplInfo={at:todayISO(),eff,reset,acts:mk.length,cats:cats.length};
+  save();return state.cfg.tplInfo;
+}
+function resetLogs(){
+  state.progress={};state.logs=[];state.notes={};state.carried={};state.testCounts={};state.startDate=todayISO();
+  save();
+}
+function tplCardHtml(){return `<h3>تمپلیت اصلی و بازنشانی</h3><p class="muted" style="margin-top:0">تعداد تست، ثانیه هر تست، ساعت ماز، ساعت‌های تخصیص‌یافته (ستون «هدف هفتگی محاسباتی»)، کلاس‌های مدرسه و برنامهٔ هفتگی از فایل تمپلیت می‌آیند. همین فایل را بگیر، ویرایش کن و دوباره بارگذاری کن.</p>
+<div class="actions"><a class="btn" id="tplDl" href="konkur-SaboohaTemplate.xlsx" download>دریافت تمپلیت اصلی (اکسل)</a><label class="btn primary" style="cursor:pointer">بارگذاری برنامه از تمپلیت<input type="file" id="tplFile" accept=".xlsx" hidden></label></div>
+<div class="actions"><button class="btn danger" id="tplReset" type="button">بازگشت به تنظیمات اولیه (تمپلیت)</button><button class="btn danger" id="logReset" type="button">ریست ساعات ثبت‌شده</button><button class="btn" id="tplRevert" type="button">بازگردانی برنامهٔ قبل از تمپلیت</button></div>
+<div class="muted" id="tplStat" style="line-height:1.9"></div>`}
+function renderTplStat(){const e=$('tplStat');if(!e)return;const i=state.cfg.tplInfo;e.textContent=i?`آخرین اعمال: ${jalali(i.at)} · ${fa(i.acts)} فعالیت، ${fa(i.cats)} دسته · ${i.reset?'بازنشانی کامل':'اجرا از '+jalali(i.eff)}`:'تمپلیت هنوز اعمال نشده است.'}
+/* ---------- پروفایل‌ها ---------- */
+const PK='konkur-profiles';
+function profs(){try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(p&&p.list&&p.list.length)return p}catch(_){}return{active:'main',list:[{id:'main',name:'پروفایل اصلی'}]}}
+function setProfs(p){localStorage.setItem(PK,JSON.stringify(p))}
+function saveProfileSlot(id){localStorage.setItem('konkur-pd-'+id,JSON.stringify(state));localStorage.setItem('konkur-pc-'+id,JSON.stringify({c:localStorage.getItem(CK),m:localStorage.getItem(MK)}))}
+function loadProfileSlot(id,fresh){
+  let st=null;try{st=JSON.parse(localStorage.getItem('konkur-pd-'+id)||'null')}catch(_){}
+  if(fresh||!st){st=defaults();state=st;ensure();applyTemplate(TPL_SEED,{reset:true});state.startDate=todayISO();st=state}
+  else{state=typeof normalize==='function'?normalize(st):st;ensure()}
+  const pc=(()=>{try{return JSON.parse(localStorage.getItem('konkur-pc-'+id)||'null')}catch(_){return null}})()||{};
+  if(pc.c)localStorage.setItem(CK,pc.c);else localStorage.removeItem(CK);if(pc.m)localStorage.setItem(MK,pc.m);else localStorage.removeItem(MK);
+  sess=cfgC().session||null;clearInterval(poll);if(sess)startPoll();
+  _store();renderAll();renderProfiles();
+}
+function switchProfile(id,fresh){const p=profs();saveProfileSlot(p.active);p.active=id;setProfs(p);loadProfileSlot(id,fresh)}
+function renderProfiles(){
+  const p=profs(),el=$('profSel');if(!el)return;
+  el.innerHTML=p.list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');el.value=p.active;
+  $('profNote').textContent='پروفایل فعال: '+(p.list.find(x=>x.id===p.active)?.name||'')+(sess?' · وارد حساب ابری شده':' · حساب ابری متصل نیست');
+}
+function profCardHtml(){return `<h3>پروفایل و حساب</h3><p class="muted" style="margin-top:0">هر پروفایل داده‌ها و حساب ابری جدا دارد. پروفایل جدید از تمپلیت اصلی شروع می‌شود.</p>
+<label class="field">پروفایل<select id="profSel"></select></label>
+<div class="actions"><button class="btn primary" id="profNew" type="button">پروفایل جدید</button><button class="btn" id="profRename" type="button">تغییر نام</button><button class="btn danger" id="profDel" type="button">حذف پروفایل</button></div>
+<label class="field">رمز جدید حساب ابری<input id="pwNew" type="password" autocomplete="new-password" dir="ltr" placeholder="حداقل ۶ نویسه"></label>
+<div class="actions"><button class="btn" id="pwChange" type="button">تغییر رمز</button></div><p class="muted" id="profNote"></p>`}
+async function changePassword(){
+  const c=cfgC(),pw=$('pwNew').value;if(!sess)return toast('ابتدا وارد حساب ابری شو',true);if(pw.length<6)return toast('رمز حداقل ۶ نویسه باشد',true);
+  try{if(sess.expires_at&&sess.expires_at*1000<Date.now()+60000)await refresh();
+    const r=await fetch(c.url+'/auth/v1/user',{method:'PUT',headers:{apikey:c.key,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.msg||j.message||j.error_description||'HTTP '+r.status);$('pwNew').value='';toast('رمز تغییر کرد');cst('رمز تغییر کرد')}
+  catch(e){toast('تغییر رمز ناموفق: '+e.message,true)}
+}
+
+
+/* ---------- دسته‌های فرعی و تنظیم فعالیت‌ها ---------- */
+const RULES={'پیش‌خوانی':'روز قبل از زنگ؛ تخصصی ۲۵٪ زمان زنگ‌ها، سایر ۱۵٪ (رُند ۳۰)','حل تمرین':'همان روز درس؛ تخصصی ۱۰۰٪ زمان زنگ‌ها، سایر ۵۰٪ (رُند ۳۰)','تست':'۲ تا ۳ روز بعد از حل تمرین؛ تعداد تست × ثانیه × ۱٫۲ (رُند ۳۰)'};
+function subCardHtml(){return `<h3>فعالیت فرعی جدید</h3><p class="muted" style="margin-top:0">دسته‌های فرعی (پیش‌خوانی، حل تمرین، تست و موارد جدید) در فرم فعالیت، ترند و همهٔ بخش‌های وابسته به‌صورت پویا می‌آیند.</p>
+<div class="formgrid"><label class="field">نام دستهٔ فرعی<input id="subName" placeholder="مثلاً ویدیو ماز"></label><label class="field">رنگ در نمودار<input id="subColor" type="color" value="#8e44ad" style="padding:2px"></label></div>
+<div class="actions"><button class="btn primary" id="subAdd" type="button">افزودن</button></div><div id="subList"></div>`}
+function schedCardHtml(){return `<h3>تنظیم فعالیت‌ها</h3><p class="muted" style="margin-top:0">زمان‌بندی فعالیت‌ها به تفکیک دستهٔ فرعی: ویرایش، حذف یا افزودن بازهٔ جدید.</p><div id="schedBody"></div>`}
+function subCount(sub){return state.activities.filter(a=>subKey(typeOf(a))===sub||typeOf(a)===sub).length}
+function renderSubList(){
+  const e=$('subList');if(!e)return;
+  e.innerHTML=state.subs.map(sb=>{const core=CORE_SUBS.some(c=>nk(c)===nk(sb));return `<div class="arow"><div><i class="swatch" style="background:${typeColor(sb)}"></i><b>${esc(sb)}</b> <span class="muted">${fa(subCount(sb))} فعالیت${core?' · پایه':''}</span></div><div class="atools">${core?'':`<button class="btn sm" data-subren="${esc(sb)}" type="button">تغییر نام</button><button class="btn sm danger" data-subdel="${esc(sb)}" type="button">حذف</button>`}</div></div>`}).join('');
+}
+function renderSched(){
+  const e=$('schedBody');if(!e)return;const open=new Set([...e.querySelectorAll('details[open]')].map(d=>d.dataset.sub));
+  const groups=[...state.subs,'سایر'].map(sb=>({sb,acts:state.activities.filter(a=>catOf(a.cat)?.kind!=='fixed'&&subKey(typeOf(a))===sb)}));
+  e.innerHTML=groups.filter(g=>g.sb!=='سایر'||g.acts.length).map(g=>{const mins=g.acts.filter(a=>a.repeat==='weekly'||!a.repeat).reduce((t,a)=>t+actMins(a),0);
+    return `<details data-sub="${esc(g.sb)}" ${open.has(g.sb)?'open':''}><summary><i class="swatch" style="background:${typeColor(g.sb)}"></i><b>${esc(g.sb)}</b> <span class="muted">${fa(g.acts.length)} فعالیت · ${hr(mins)} ساعت در هفته</span></summary>${RULES[g.sb]?`<div class="muted" style="margin:4px 0">${RULES[g.sb]}</div>`:''}
+    <div class="catacts">${g.acts.map(a=>`<div class="arow"><div><b>${esc(a.title)}</b><div class="muted">${esc(schedText(a))}</div></div><div class="atools"><button class="btn sm" data-aedit="${esc(a.id)}" type="button">Edit</button><button class="btn sm danger" data-arem="${esc(a.id)}" type="button">Remove</button></div></div>`).join('')||'<div class="muted">فعالیتی نیست.</div>'}</div>
+    ${g.sb==='سایر'?'':`<div class="actions"><button class="btn sm" data-anewsub="${esc(g.sb)}" type="button">＋ زمان‌بندی جدید برای ${esc(g.sb)}</button></div>`}</details>`}).join('');
+}
 
 /* ---------- ساخت رابط نسخه ۳ ---------- */
 const NAV=`<div class="row week-nav wknav"><button class="btn ghost sm" data-wk="-1" type="button">‹ هفته قبل</button><span class="muted wkLabel"></span><button class="btn ghost sm" data-wk="0" type="button">هفته جاری</button><button class="btn ghost sm" data-wk="1" type="button">هفته بعد ›</button></div>`;
@@ -369,14 +491,13 @@ function buildV3(){
   // ترتیب مطابق تنظیمات PWA37: تعریف فعالیت ← ماتریس ← پشتیبان ← همگام‌سازی ← بقیه
   const act=$('newActCard'),bk=$('exportData').closest('.card'),cloud=$('cloudCard'),head=set.querySelector('.sectionhead');
   head.after(act);act.after(mx);mx.after(bk);bk.after(cloud);
+  const subc=mk('subCard',subCardHtml()),schc=mk('schedCard',schedCardHtml());act.after(subc);subc.after(schc);bk.querySelector('h3').textContent='پشتیبان‌گیری';
   head.querySelector('h2').textContent='تنظیمات فعالیت‌ها';
-  head.insertAdjacentHTML('beforeend','<div class="actions"><button class="btn ghost" id="stExp" type="button" aria-label="باز کردن همه">++</button><button class="btn ghost" id="stCol" type="button" aria-label="جمع کردن همه">−−</button></div>');
-  head.style.cssText='display:flex;align-items:center;justify-content:space-between';
   $('naSave').insertAdjacentHTML('afterend','<button class="btn ghost hidden" id="naCancel" type="button">انصراف از ویرایش</button>');
   set.querySelectorAll(':scope>.card').forEach(c=>{if(c.querySelector(':scope>.bxbtn'))return;c.classList.add('bx');const b=document.createElement('button');b.type='button';b.className='btn ghost sm bxbtn';b.textContent='−';b.setAttribute('aria-expanded','true');c.prepend(b)});
   // روند هفتگی جدید در گزارش
   const tcard=$('trendChart').closest('.card');tcard.id='trendCard';tcard.innerHTML=trendHtml();
-  const mzc=mk('mazImpCard',mazCardHtml());$('cfgCard').after(mzc);const pcard=mk('plan6Card',planCardHtml());mzc.after(pcard);
+  const mzc=mk('mazImpCard',mazCardHtml());$('cfgCard').after(mzc);const pcard=mk('tplCard',tplCardHtml());mzc.after(pcard);const prc=mk('profCard',profCardHtml());$('cloudCard').after(prc);
   set.querySelectorAll(':scope>.card').forEach(c=>{if(c.querySelector(':scope>.bxbtn'))return;c.classList.add('bx');const b=document.createElement('button');b.type='button';b.className='btn ghost sm bxbtn';b.textContent='−';b.setAttribute('aria-expanded','true');c.prepend(b)});
   $('dateStrip').insertAdjacentHTML('beforebegin','<div class="row week-nav wknav"><button class="btn ghost sm" data-tw="-1" type="button">‹ هفته قبل</button><span class="muted" id="twLabel"></span><button class="btn ghost sm" data-tw="0" type="button">امروز</button><button class="btn ghost sm" data-tw="1" type="button">هفته بعد ›</button></div>');
   // ناوبری هفته: خانه، هفته
@@ -387,15 +508,36 @@ function buildV3(){
   const w=document.createElement('div');w.className='actions';w.innerHTML='<button class="btn ghost" id="catExp" type="button" aria-label="باز کردن همه">++</button><button class="btn ghost" id="catCol" type="button" aria-label="جمع کردن همه">−−</button>';add.before(w);w.appendChild(add);
   const sec=document.querySelector('#weekly .sectionhead');const wm=document.createElement('p');wm.className='muted';wm.textContent='ماتریس روز × ساعت به تب تنظیمات منتقل شده است.';sec.after(wm);
 }
+function initBoxes(){
+  document.querySelectorAll('main .page').forEach(pg=>{
+    const cards=[...pg.children].filter(c=>c.classList&&c.classList.contains('card'));if(!cards.length)return;
+    cards.forEach(c=>{if(c.querySelector(':scope>.bxbtn'))return;c.classList.add('bx');const b=document.createElement('button');b.type='button';b.className='btn ghost sm bxbtn';b.textContent='−';b.setAttribute('aria-expanded','true');b.setAttribute('aria-label','جمع کردن یا باز کردن');c.prepend(b)});
+    if(cards.length>1&&!pg.querySelector(':scope>.bxbar')){const bar=document.createElement('div');bar.className='bxbar';bar.innerHTML='<span class="muted">جعبه‌ها</span><button type="button" class="btn ghost sm" data-bxall="open" aria-label="باز کردن همهٔ جعبه‌ها">++</button><button type="button" class="btn ghost sm" data-bxall="close" aria-label="جمع کردن همهٔ جعبه‌ها">−−</button>';const hd=pg.querySelector(':scope>.sectionhead');if(hd)hd.after(bar);else pg.prepend(bar)}
+  });
+}
 function bindV3(){
   const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
   bindTrend();
-  on('p6Apply','click',()=>{const a=fixTime($('p6End1').value),b=fixTime($('p6End2').value),cap=num($('p6Cap').value);
-    if(!validTime(a)||!(b==='24:00'||validTime(b))||!(cap>=10&&cap<=80))return toast('پایان مطالعه یا سقف ساعت معتبر نیست');
-    if(!confirm('برنامهٔ جدید از فردا اعمال شود؟ سوابق گذشته حفظ می‌شود و با «بازگردانی» برمی‌گردد.'))return;
-    state.cfg.endSchool=a;state.cfg.endFree=b;state.cfg.weekCapH=cap;delete state.cfg.planV6Off;try{replan();toast('برنامهٔ جدید اعمال شد')}catch(e){console.error(e);toast('خطا در اعمال برنامه: '+e.message,true)}});
-  on('p6Revert','click',()=>{if(!state.cfg.planV6)return toast('برنامهٔ جدیدی اعمال نشده است');if(confirm('به برنامهٔ قبلی بازگردد؟')){state.cfg.planV6Off=true;revertPlan()}});
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-tw]');if(!b)return;const v=+b.dataset.tw;selectedDate=v===0?todayISO():shift(selectedDate,7*v);renderToday()});
+  on('subAdd','click',()=>{const n=$('subName').value.trim();if(!n)return toast('نام دستهٔ فرعی را وارد کن',true);if(state.subs.some(x=>nk(x)===nk(n)))return toast('این دستهٔ فرعی وجود دارد',true);state.subs.push(n);state.subColors[n]=$('subColor').value;$('subName').value='';save();toast('دستهٔ فرعی افزوده شد')});
+  $('subList').addEventListener('click',e=>{
+    const rn=e.target.closest('[data-subren]');if(rn){const o=rn.dataset.subren,n=(prompt('نام جدید:',o)||'').trim();if(!n||n===o)return;if(state.subs.some(x=>nk(x)===nk(n)))return toast('این نام وجود دارد',true);
+      state.subs=state.subs.map(x=>x===o?n:x);if(state.subColors[o]){state.subColors[n]=state.subColors[o];delete state.subColors[o]}[...state.activities,...state.archive].forEach(a=>{if(a.sub===o)a.sub=n});TS.series=(TS.series||[]).map(x=>x===o?n:x);save();return}
+    const dl=e.target.closest('[data-subdel]');if(dl){const o=dl.dataset.subdel;if(subCount(o))return toast('این دسته فعالیت دارد؛ ابتدا فعالیت‌ها را جابه‌جا یا حذف کن',true);if(confirm('دستهٔ فرعی «'+o+'» حذف شود؟')){state.subs=state.subs.filter(x=>x!==o);delete state.subColors[o];save()}}});
+  $('schedBody').addEventListener('click',e=>{
+    const ae=e.target.closest('[data-aedit]');if(ae)return loadEdit(ae.dataset.aedit);
+    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);save();toast('حذف شد')}return}
+    const an=e.target.closest('[data-anewsub]');if(an)openForm({sub:an.dataset.anewsub})});
+  on('tplFile','change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(typeof XLSX==='undefined')return toast('کتابخانهٔ اکسل در دسترس نیست',true);
+    try{const seed=parseTemplateWb(XLSX.read(await f.arrayBuffer(),{type:'array'}));if(!confirm(`برنامه از فردا طبق این فایل اجرا شود؟ (${seed.plan.length} بازه، ${seed.courses.length} دسته). سوابق حفظ می‌شود و قابل بازگردانی است.`))return;applyTemplate(seed);toast('برنامه از تمپلیت اعمال شد'+(seed.errs.length?' · ردیف ناقص: '+seed.errs.length:''))}catch(err){toast('خواندن تمپلیت ناموفق: '+err.message,true)}});
+  on('tplReset','click',()=>{if(confirm('همهٔ دسته‌ها، فعالیت‌ها، کلاس‌ها و اهداف به تنظیمات اولیهٔ تمپلیت برگردد؟ گزارش‌ها و یادداشت‌ها می‌مانند.')){applyTemplate(TPL_SEED,{reset:true});toast('تنظیمات اولیه اعمال شد')}});
+  on('logReset','click',()=>{if(confirm('همهٔ ساعات و درصدهای ثبت‌شده، یادداشت‌ها و تعداد تست‌ها پاک شود تا اجرا از همین لحظه شروع شود؟ این کار قابل بازگشت نیست.')){resetLogs();toast('ساعات ثبت‌شده پاک شد')}});
+  on('tplRevert','click',()=>{if(!state.cfg.planV6)return toast('برنامهٔ قبلی برای بازگردانی نیست');if(confirm('به برنامهٔ قبل از تمپلیت بازگردد؟'))revertPlan()});
+  on('profSel','change',()=>{const id=$('profSel').value;if(id!==profs().active)switchProfile(id)});
+  on('profNew','click',()=>{const n=(prompt('نام پروفایل جدید:')||'').trim();if(!n)return;const p=profs();const id='p'+Date.now().toString(36);p.list.push({id,name:n});setProfs(p);switchProfile(id,true);toast('پروفایل جدید از تمپلیت ساخته شد')});
+  on('profRename','click',()=>{const p=profs(),cur=p.list.find(x=>x.id===p.active),n=(prompt('نام جدید:',cur.name)||'').trim();if(n){cur.name=n;setProfs(p);renderProfiles()}});
+  on('profDel','click',()=>{const p=profs();if(p.list.length<2)return toast('حداقل یک پروفایل لازم است',true);const cur=p.list.find(x=>x.id===p.active);if(!confirm('پروفایل «'+cur.name+'» و داده‌های محلی آن حذف شود؟'))return;
+    localStorage.removeItem('konkur-pd-'+cur.id);localStorage.removeItem('konkur-pc-'+cur.id);p.list=p.list.filter(x=>x.id!==cur.id);setProfs(p);switchProfile(p.list[0].id)});
+  on('pwChange','click',changePassword);
   on('mzTpl','click',mazTemplate);on('mzFile','change',e=>{const f=e.target.files[0];if(f)mazImport(f);e.target.value=''});
   on('mzSeed','click',()=>applyMaz(MAZ_SEED));
   on('mzClear','click',()=>{if(confirm('برنامهٔ ماز (سرفصل‌ها و واحدهای روزانه) پاک شود؟')){state.mazPlan={};state.mazSyl={};save();toast('پاک شد')}});
@@ -403,10 +545,9 @@ function bindV3(){
   document.addEventListener('click',e=>{
     const w=e.target.closest('[data-wk]');if(w){const v=+w.dataset.wk;WOFF=v===0?0:WOFF+v;renderAll();return}
     const ms=e.target.closest('[data-ms]');if(ms){MSEL=ms.dataset.ms;renderMatrix();return}
+    const ba=e.target.closest('[data-bxall]');if(ba){const open=ba.dataset.bxall==='open';ba.closest('.page').querySelectorAll(':scope>.bx').forEach(c=>{c.classList.toggle('collapsed',!open);c.querySelector(':scope>.bxbtn').textContent=open?'−':'+'});return}
     const bx=e.target.closest('.bxbtn');if(bx){const c=bx.closest('.bx'),col=c.classList.toggle('collapsed');bx.textContent=col?'+':'−';bx.setAttribute('aria-expanded',String(!col))}
   });
-  on('stExp','click',()=>document.querySelectorAll('#settings .bx').forEach(c=>{c.classList.remove('collapsed');c.querySelector('.bxbtn').textContent='−'}));
-  on('stCol','click',()=>document.querySelectorAll('#settings .bx').forEach(c=>{c.classList.add('collapsed');c.querySelector('.bxbtn').textContent='+'}));
   on('catExp','click',()=>{state.categories.forEach(c=>OPENC.add(c.name));catsTree()});on('catCol','click',()=>{OPENC.clear();catsTree()});
   on('naCancel','click',()=>{endEdit();$('naTitle').value='';toast('ویرایش لغو شد')});
   on('mxFull','click',()=>{const c=$('matrixCard'),f=c.classList.toggle('mxfull');$('mxFull').textContent=f?'✕ خروج از تمام‌صفحه':'⛶ تمام‌صفحه'});
@@ -424,32 +565,34 @@ function bindV3(){
 function classCounts(){
   const m={};(state.school||[]).forEach(line=>String(line||'').split(/[،,]/).forEach(tok=>{
     tok=toEn(tok).replace(/\(.*?\)/g,'').trim();if(!tok)return;const r=tok.match(/^(.+?)\s*[×x]\s*(\d+)$/i);
-    const n=r?+r[2]:1,k=nk(r?r[1]:tok);m[k]=(m[k]||0)+n}));
+    const n=r?+r[2]:1;let k=nk(r?r[1]:tok);if(k==='نگارش')k='ادبیات';m[k]=(m[k]||0)+n}));
   return m;
 }
 function weeklyMins(cat,f){return state.activities.filter(a=>a.cat===cat&&(a.repeat==='weekly'||!a.repeat)&&f(typeOf(a))).reduce((s,a)=>s+actMins(a),0)}
+function courseNeeds(c){
+  const z=classCounts()[nk(c.name)]||0,sp=!!state.cfg.special[nk(c.name)],cm=state.cfg.classMin,m=mz(c),noPre=['محیطزیست','تاریخ'].includes(nk(c.name));
+  return{z,sp,E:noPre?0:mr(z*(sp?0.25:0.15)*cm),F:mr(sp?z*cm:z/2*cm),I:sp&&m.sec>0&&m.tests>0?mr(m.sec/60*m.tests*1.2):0,m};
+}
 function renderIndex(){
   const host=$('idxCard');if(!host)return;
-  const cc=classCounts(),cm=state.cfg.classMin,rows=[],st=curStart();
-  let T={z:0,np:0,ap:0,nr:0,ar:0},short=[];
-  state.categories.filter(isSpecial).forEach(c=>{
-    const z=cc[nk(c.name)]||0,np=z*cm/4,nr=z*cm,ap=Math.min(np,weeklyMins(c.name,isP)),ar=Math.min(nr,weeklyMins(c.name,isT));
-    const m=mz(c),tmin=weeklyMins(c.name,isT),plannedT=m.sec?Math.round(tmin*60/m.sec):0;
+  const rows=[],st=curStart();let T={z:0,np:0,ap:0,nr:0,ar:0,nt:0,at:0},short=[];
+  state.categories.filter(c=>c.kind==='study').forEach(c=>{
+    const n=courseNeeds(c);if(!(n.E+n.F+n.I))return;
+    const ap=Math.min(n.E,weeklyMins(c.name,isP)),ar=Math.min(n.F,weeklyMins(c.name,isPr)),at=Math.min(n.I,weeklyMins(c.name,isTst));
     let done=0;rng(st,shift(st,6)).forEach(d=>instances(d).filter(x=>x.cat===c.name).forEach(x=>done+=(+state.testCounts[x.instance]||0)));
-    const need=np+nr,p=need?Math.round((ap+ar)/need*100):0;
-    T.z+=z;T.np+=np;T.ap+=ap;T.nr+=nr;T.ar+=ar;
-    if(ap<np)short.push(`${c.name}: پیش‌مطالعه ${fa(Math.round(np-ap))} دقیقه کم`);if(ar<nr)short.push(`${c.name}: حل تمرین ${fa(Math.round(nr-ar))} دقیقه کم`);
-    if(m.tests&&plannedT<m.tests)short.push(`${c.name}: تست برنامه‌ریزی‌شده ${fa(plannedT)} از حداقل ${fa(m.tests)}`);
-    rows.push(`<tr><td>${esc(c.icon)} ${esc(c.name)}</td><td>${fa(z)}</td><td>${fa(Math.round(ap))}/${fa(Math.round(np))}</td><td>${fa(Math.round(ar))}/${fa(Math.round(nr))}</td><td>${m.tests?fa(plannedT)+'/'+fa(m.tests):'—'}</td><td>${fa(done)}</td><td style="color:${pctCol(p)};font-weight:bold">${fa(p)}٪</td></tr>`);
+    const need=n.E+n.F+n.I,p=need?Math.round((ap+ar+at)/need*100):0;
+    T.z+=n.z;T.np+=n.E;T.ap+=ap;T.nr+=n.F;T.ar+=ar;T.nt+=n.I;T.at+=at;
+    if(ap<n.E)short.push(`${c.name}: پیش‌خوانی ${fa(Math.round(n.E-ap))} دقیقه کم`);if(ar<n.F)short.push(`${c.name}: حل تمرین ${fa(Math.round(n.F-ar))} دقیقه کم`);if(at<n.I)short.push(`${c.name}: تست ${fa(Math.round(n.I-at))} دقیقه کم`);
+    rows.push(`<tr><td>${esc(c.icon)} ${esc(c.name)}</td><td>${fa(n.z)}</td><td>${fa(Math.round(ap))}/${fa(n.E)}</td><td>${fa(Math.round(ar))}/${fa(n.F)}</td><td>${n.I?fa(Math.round(at))+'/'+fa(n.I):'—'}</td><td>${n.m.tests?fa(done)+'/'+fa(n.m.tests):'—'}</td><td style="color:${pctCol(p)};font-weight:bold">${fa(p)}٪</td></tr>`);
   });
-  const need=T.np+T.nr,p=need?Math.round((T.ap+T.ar)/need*100):0;
-  host.innerHTML=`<div class="row"><h3 style="margin:0">شاخص دقت برنامه‌ریزی</h3><span class="pill">دروس تخصصی</span></div>
-  <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0"><b style="font-size:34px;color:${pctCol(p)}">${fa(p)}٪</b><span class="muted">${fa(Math.round(T.ap+T.ar))} از ${fa(Math.round(need))} دقیقه لازم در برنامه هست</span></div>
+  const need=T.np+T.nr+T.nt,got=T.ap+T.ar+T.at,p=need?Math.round(got/need*100):0;
+  host.innerHTML=`<div class="row"><h3 style="margin:0">شاخص دقت برنامه‌ریزی</h3><span class="pill">طبق شیت دروس</span></div>
+  <div style="display:flex;align-items:baseline;gap:10px;margin:10px 0"><b style="font-size:34px;color:${pctCol(p)}">${fa(p)}٪</b><span class="muted">${fa(Math.round(got))} از ${fa(Math.round(need))} دقیقه لازم در برنامه هست</span></div>
   <div class="bar"><i style="width:${p}%;background:${pctCol(p)}"></i></div>
-  <div style="overflow:auto;margin-top:10px"><table class="idxt"><thead><tr><th>درس</th><th>زنگ</th><th>پیش‌مطالعه</th><th>حل تمرین</th><th>تست (برنامه/حداقل ماز)</th><th>تست انجام‌شده</th><th>٪</th></tr></thead><tbody>${rows.join('')}</tbody>
-  <tfoot><tr><td>جمع</td><td>${fa(T.z)}</td><td>${fa(Math.round(T.ap))}/${fa(Math.round(T.np))}</td><td>${fa(Math.round(T.ar))}/${fa(Math.round(T.nr))}</td><td>—</td><td>—</td><td>${fa(p)}٪</td></tr></tfoot></table></div>
-  <details style="margin-top:8px"><summary class="muted">کمبودها (${fa(short.length)} مورد)</summary>${short.map(s=>`<div class="muted" style="margin:3px 0">• ${esc(s)}</div>`).join('')||'<div class="muted">کمبودی نیست 👏</div>'}</details>
-  <p class="muted">اعداد: دقیقه در برنامه / دقیقه لازم. برای هر زنگ درس تخصصی: یک‌چهارم زمان زنگ «پیش‌مطالعه» و به‌اندازه زمان زنگ «حل تمرین/تست». همه بلوک‌های این انواع در هفته شمرده می‌شوند و مازاد حساب نمی‌شود. مدت زنگ و دروس تخصصی در تنظیمات قابل تغییر است. ستون تست: دقیقه تست × ۶۰ ÷ ثانیه استاندارد هر تست ماز.</p>`;
+  <div style="overflow:auto;margin-top:10px"><table class="idxt"><thead><tr><th>درس</th><th>زنگ</th><th>پیش‌خوانی</th><th>حل تمرین</th><th>تست (دقیقه)</th><th>تعداد تست انجام‌شده / حداقل ماز</th><th>٪</th></tr></thead><tbody>${rows.join('')}</tbody>
+  <tfoot><tr><td>جمع</td><td>${fa(T.z)}</td><td>${fa(Math.round(T.ap))}/${fa(T.np)}</td><td>${fa(Math.round(T.ar))}/${fa(T.nr)}</td><td>${fa(Math.round(T.at))}/${fa(T.nt)}</td><td>—</td><td>${fa(p)}٪</td></tr></tfoot></table></div>
+  <details style="margin-top:8px"><summary class="muted">کمبودها (${fa(short.length)} مورد)</summary>${short.map(x=>`<div class="muted" style="margin:3px 0">• ${esc(x)}</div>`).join('')||'<div class="muted">کمبودی نیست 👏</div>'}</details>
+  <p class="muted">منطق (برگه «دروس»): پیش‌خوانی = ۲۵٪ زمان زنگ‌ها (تخصصی) یا ۱۵٪ (سایر؛ محیط زیست و تاریخ صفر)؛ حل تمرین = ۱۰۰٪ (تخصصی) یا ۵۰٪؛ تست = تعداد تست × ثانیه × ۱٫۲؛ همه رُند به ۳۰ دقیقه. هر زنگ ${fa(state.cfg.classMin)} دقیقه. مازاد شمرده نمی‌شود.</p>`;
   // مقایسه با ماز
   const cmp=state.categories.filter(c=>c.kind==='study'&&state.cfg.maz[nk(c.name)]);let th=0,tp=0;
   $('mazCard').innerHTML=`<h3>مقایسه با کارنمای ماز (ساعت در هفته)</h3><table class="idxt"><thead><tr><th>درس</th><th>ماز</th><th>برنامه ما</th><th>اختلاف</th></tr></thead><tbody>${cmp.map(c=>{const h=state.cfg.maz[nk(c.name)].hours,p=schedMins(c.name)/60;th+=h;tp+=p;const d=p-h;return `<tr><td>${esc(c.icon)} ${esc(c.name)}</td><td>${fa(h)}</td><td>${fa(Math.round(p*10)/10)}</td><td style="color:${d<-0.05?'#c93f45':'#0f8a57'}">${fa(Math.round(d*10)/10)}</td></tr>`}).join('')}</tbody><tfoot><tr><td>جمع</td><td>${fa(th)}</td><td>${fa(Math.round(tp*10)/10)}</td><td>${fa(Math.round((tp-th)*10)/10)}</td></tr></tfoot></table><p class="muted">مقادیر ماز در تنظیمات قابل ویرایش‌اند. بیش از ۳۵ ساعت هفتگی برای پایه یازدهم لزوماً توصیه نمی‌شود؛ این جدول فقط سنجش است.</p>`;
@@ -532,9 +675,9 @@ const GUIDE=`<div class="sectionhead"><h2>راهنمای کار با برنام�
 <h3>▦ امروز</h3><p>هر بلوک را با تیک (۱۰۰٪) یا درصد پیشرفت ثبت کن. برای بلوک‌های «تست» و «حل تمرین» کادر «تعداد تست» هست. «+یادداشت» برای هر بلوک و «یادداشت روز» برای کل روز است؛ مهم‌ترین ماده تحلیل همین یادداشت‌هاست، پس مبحث مبهم، تست غلط و دلیل خطا را بنویس. بلوک ناقص را در تب هفته «جبران» کن. با «هفته قبل / هفته بعد» بالای نوار روزها، می‌توانی بلوک‌های هفتهٔ قبل را تکمیل و هفتهٔ بعد را ببینی.</p>
 <h3>◷ هفته</h3><p>ماتریس هفتگی (هر بلوک به اندازهٔ زمانش). <b>شاخص دقت برنامه‌ریزی</b>: برای هر زنگ درس تخصصی یک‌چهارم زنگ پیش‌مطالعه و به اندازهٔ زنگ حل تمرین/تست لازم است؛ همهٔ بلوک‌های هفته شمرده می‌شوند و مازاد حساب نمی‌شود. ستون تست، برنامهٔ تست را با «حداقل تست هفتهٔ ماز» می‌سنجد. جدول مقایسه با ماز ساعت هفتگی ما را با کارنما نشان می‌دهد.</p>
 <h3>✎ امتحان</h3><p>تاریخ و درس امتحان را وارد کن؛ نوع (مدرسه/ماز) و نمره یا درصد را در همان ردیف بنویس. نمرهٔ مدرسه از ۲۰ و درصد ماز از ۱۰۰ است.</p>
-<h3>↗ گزارش</h3><p><b>روند هفتگی:</b> مبنای «تاریخ» (روز، هفته، ماه، سال) یا «فعالیت» (سطح درس و سپس ریز فعالیت مثل پیش‌خوانی و تست). روی ستون بزن یا ↓ تا Drill down شود و ↑ برای Drill up؛ هفته/دورهٔ قبل و بعد با دکمه‌های بالای نمودار. <b>تطبیق نمره:</b> درصد آزمون در برابر تحقق پیش‌خوانی، مرور، تست و… <b>تحلیل یادداشت‌ها:</b> موضوعات تکرارشونده. برای تحلیل دقیق‌تر خروجی CSV را بده به ابزار AI، دستور آماده را کپی کن و Insightها را برگردان.</p>
-<h3>⚙ تنظیمات</h3><p><b>همگام‌سازی ابری:</b> آدرس و کلید Supabase، ساخت حساب/ورود، یک‌بار SQL را در SQL Editor اجرا کن. تغییرات خودکار ارسال می‌شود و اگر اینترنت نبود در صف می‌ماند. <b>پشتیبان JSON:</b> هفته‌ای یک بار. <b>فعالیت جدید:</b> دسته اصلی و فرعی، تکرار هفتگی/ماهانه/یک‌بار، تاریخ شروع (پیش‌فرض امروز) و پایان (پیش‌فرض ۱۴۰۶/۰۳/۳۱). <b>شاخص و ماز:</b> مدت زنگ، دروس تخصصی، ساعت و حداقل تست ماز.</p>
-<h3>🗓 برنامهٔ پیشنهادی ۶۰ دقیقه‌ای</h3><p>در تنظیمات، کارت «برنامهٔ پیشنهادی»: جلسات تست و حل تمرین هر درس تخصصی ۶۰ دقیقه‌ای می‌شوند، کسری نسبت به زنگ‌ها پر می‌شود، «شام و استراحت» ۲۰:۳۰ تا ۲۱ در ماتریس می‌آید (در لیست امروز نه) و مازاد بر اساس فاصله تا ساعت‌های ماز تقسیم می‌شود. اجرا از فردا است، سوابق قبلی در گزارش حفظ می‌ماند و «بازگردانی» برنامهٔ قبلی را برمی‌گرداند. پایان مطالعهٔ شب‌ها و سقف ساعت هفتگی قابل تغییر است.</p><p>در روند هفتگی، ارتفاع هر میله ساعت برنامه است و بخش پررنگ و ٪ داخل میله تحقق را نشان می‌دهد. تحلیل ماهانه از فروردین تا اسفند است.</p><h3>🧪 برنامهٔ ماز</h3><p>در تنظیمات، کارت «برنامهٔ ماز»: قالب اکسل را دانلود کن، هر دو هفته برگهٔ «برنامه» (تاریخ، درس، واحدها) را پر و ایمپورت کن. نام بلوک‌های «تست» همان روز می‌شود «تست زیست‌شناسی_واحد 1:عنوان کوتاه». «بارگذاری داده‌های آذر» برنامهٔ ۳۰ آبان تا ۱۳ آذر ۱۴۰۵ را از روی PDF وارد می‌کند. تست‌های روز بدون واحد، آخرین واحد قبلی را می‌گیرند (قابل خاموش‌کردن).</p><h3>اصول مطالعه</h3><p>مرور فعال و تست فاصله‌دار بیش از خواندن مجدد اثر دارد. شب قبل از آزمون مطلب جدید نخوان و بخواب. آزمون ماز را بعد از برگزاری با پاسخنامه تحلیل کن.</p></div>`;
+<h3>↗ گزارش</h3><p><b>ترند:</b> نوع نمودار: میله‌ای (پیش‌فرض)، خطی، دو بعدی (جدول: ردیف = بازه، ستون = شاخص/درس، سلول = ساعت برنامه/تحقق)، عنکبوتی و حبابی.  مبنای «تاریخ» (روز، هفته، ماه، سال) یا «فعالیت» (سطح درس و سپس ریز فعالیت مثل پیش‌خوانی و تست). روی ستون بزن یا ↓ تا Drill down شود و ↑ برای Drill up؛ هفته/دورهٔ قبل و بعد با دکمه‌های بالای نمودار. <b>تطبیق نمره:</b> درصد آزمون در برابر تحقق پیش‌خوانی، مرور، تست و… <b>تحلیل یادداشت‌ها:</b> موضوعات تکرارشونده. برای تحلیل دقیق‌تر خروجی CSV را بده به ابزار AI، دستور آماده را کپی کن و Insightها را برگردان.</p>
+<h3>⚙ تنظیمات</h3><p><b>فعالیت فرعی جدید:</b> دسته‌های فرعی (پایه: پیش‌خوانی، حل تمرین، تست) را بساز، تغییر نام بده یا حذف کن؛ همه‌جا از جمله ترند پویا می‌آید. <b>تنظیم فعالیت‌ها:</b> زمان‌بندی فعالیت‌های هر دستهٔ فرعی.</p><p><b>همگام‌سازی ابری:</b> آدرس و کلید Supabase، ساخت حساب/ورود، یک‌بار SQL را در SQL Editor اجرا کن. تغییرات خودکار ارسال می‌شود و اگر اینترنت نبود در صف می‌ماند. <b>پشتیبان JSON:</b> هفته‌ای یک بار. <b>فعالیت جدید:</b> دسته اصلی و فرعی، تکرار هفتگی/ماهانه/یک‌بار، تاریخ شروع (پیش‌فرض امروز) و پایان (پیش‌فرض ۱۴۰۶/۰۳/۳۱). <b>شاخص و ماز:</b> مدت زنگ، دروس تخصصی، ساعت و حداقل تست ماز.</p>
+<h3>📑 تمپلیت اصلی، پروفایل و بازنشانی</h3><p>در تنظیمات، کارت «تمپلیت اصلی و بازنشانی»: «دریافت تمپلیت اصلی» فایل konkur-SaboohaTemplate.xlsx را می‌دهد (برگه‌های برنامه هفتگی، دروس، کلاس‌های مدرسه و راهنما؛ منطق برنامه‌ریزی در راهنمای همان فایل است). فایل را ویرایش کن و با «بارگذاری برنامه از تمپلیت» از فردا اجرا کن؛ سوابق حفظ می‌شود و «بازگردانی» برنامهٔ قبل را برمی‌گرداند. «بازگشت به تنظیمات اولیه» همهٔ تنظیمات را به تمپلیت برمی‌گرداند و «ریست ساعات ثبت‌شده» ثبت‌ها را پاک می‌کند تا اجرا از همان لحظه شروع شود. تعداد تست، ثانیهٔ هر تست، ساعت ماز و ساعت‌های تخصیص‌یافته (هدف هفتگی محاسباتی) از همین فایل می‌آیند. «پروفایل و حساب»: پروفایل جدید (با داده و حساب ابری جدا)، تغییر نام، حذف و تغییر رمز حساب ابری.</p><h3>🗓 برنامهٔ پیشنهادی ۶۰ دقیقه‌ای (قدیمی)</h3><p>در تنظیمات، کارت «برنامهٔ پیشنهادی»: جلسات تست و حل تمرین هر درس تخصصی ۶۰ دقیقه‌ای می‌شوند، کسری نسبت به زنگ‌ها پر می‌شود، «شام و استراحت» ۲۰:۳۰ تا ۲۱ در ماتریس می‌آید (در لیست امروز نه) و مازاد بر اساس فاصله تا ساعت‌های ماز تقسیم می‌شود. اجرا از فردا است، سوابق قبلی در گزارش حفظ می‌ماند و «بازگردانی» برنامهٔ قبلی را برمی‌گرداند. پایان مطالعهٔ شب‌ها و سقف ساعت هفتگی قابل تغییر است.</p><p>در روند هفتگی، ارتفاع هر میله ساعت برنامه است و بخش پررنگ و عدد داخل میله ساعت تحقق را نشان می‌دهد؛ در مبنای «فعالیت» هم شاخص‌ها با تیک قابل انتخاب‌اند. هر جعبه دکمهٔ −/+ دارد و بالای هر صفحه ++ و −− همه را باز یا بسته می‌کند. تحلیل ماهانه از فروردین تا اسفند است.</p><h3>🧪 برنامهٔ ماز</h3><p>در تنظیمات، کارت «برنامهٔ ماز»: قالب اکسل را دانلود کن، هر دو هفته برگهٔ «برنامه» (تاریخ، درس، واحدها) را پر و ایمپورت کن. نام بلوک‌های «تست» همان روز می‌شود «تست زیست‌شناسی_واحد 1:عنوان کوتاه». «بارگذاری داده‌های آذر» برنامهٔ ۳۰ آبان تا ۱۳ آذر ۱۴۰۵ را از روی PDF وارد می‌کند. تست‌های روز بدون واحد، آخرین واحد قبلی را می‌گیرند (قابل خاموش‌کردن).</p><h3>اصول مطالعه</h3><p>مرور فعال و تست فاصله‌دار بیش از خواندن مجدد اثر دارد. شب قبل از آزمون مطلب جدید نخوان و بخواب. آزمون ماز را بعد از برگزاری با پاسخنامه تحلیل کن.</p></div>`;
 
 /* ---------- رندر تنظیمات و گزارش ---------- */
 function renderSettingsExtra(){
@@ -586,7 +729,7 @@ function renderNotes(){
   const ins=state.insights;$('insightList').innerHTML=ins.length?'<h3>Insightهای وارد‌شده</h3>'+ins.slice().reverse().map(i=>`<div class="insight"><b>${esc(i.title||'Insight')}</b> <span class="muted">${jshort(i.date)}</span> <button class="btn danger sm" data-insdel="${i.id}">حذف</button><br>${esc(i.text)}</div>`).join(''):'';
 }
 function dl(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-function extraRender(){if(!$('cloudCard')||!$('weekTrendChart'))return;ensure();renderIndex();renderMazAn();renderNotes();renderMatrix();renderTrend();renderPlanStat();mazStat();if($('mzCarry'))$('mzCarry').checked=state.cfg.mazCarry!==false;document.querySelectorAll('.wkLabel').forEach(e=>e.textContent=jalali(curStart())+' تا '+jalali(shift(curStart(),6)))}
+function extraRender(){if(!$('cloudCard')||!$('weekTrendChart'))return;ensure();renderSubList();renderSched();renderIndex();renderMazAn();renderNotes();renderMatrix();renderTrend();renderTplStat();renderProfiles();mazStat();if($('mzCarry'))$('mzCarry').checked=state.cfg.mazCarry!==false;document.querySelectorAll('.wkLabel').forEach(e=>e.textContent=jalali(curStart())+' تا '+jalali(shift(curStart(),6)))}
 
 /* ---------- همگام‌سازی ابری ---------- */
 const CK='konkur-sabooha-cloud',MK='konkur-sabooha-cloud-meta',TB='konkur_sabooha_data';
@@ -597,7 +740,7 @@ function setMeta(p){localStorage.setItem(MK,JSON.stringify({...meta(),...p}))}
 let sess=cfgC().session||null,busy=false,ptimer=null;
 const cst=s=>{const e=$('cloudStatus');if(e)e.textContent='وضعیت: '+s};
 function mergeBy(l=[],r=[],f='id'){const m=new Map();for(const x of r||[])m.set(x[f],x);for(const x of l||[])m.set(x[f],x);return [...m.values()]}
-function mergeState(l,r){const b={...(r||{}),...l};for(const k of ['activities','logs','exams','insights','archive'])b[k]=mergeBy(l[k],r?.[k]);{const ar=new Set(b.archive.map(a=>a.id));b.activities=b.activities.filter(a=>!ar.has(a.id))}b.categories=mergeBy(l.categories,r?.categories,'name');for(const k of ['progress','notes','carried','testCounts'])b[k]={...(r?.[k]||{}),...(l[k]||{})};b.cfg={...(r?.cfg||{}),...(l.cfg||{})};b.subs=[...new Set([...(r?.subs||[]),...(l.subs||[])])];b.mazPlan={...(r?.mazPlan||{})};for(const d in (l.mazPlan||{}))b.mazPlan[d]={...(b.mazPlan[d]||{}),...l.mazPlan[d]};b.mazSyl={...(r?.mazSyl||{})};for(const c in (l.mazSyl||{}))b.mazSyl[c]={...(b.mazSyl[c]||{}),...l.mazSyl[c]};return b}
+function mergeState(l,r){const b={...(r||{}),...l};for(const k of ['activities','logs','exams','insights','archive'])b[k]=mergeBy(l[k],r?.[k]);{const ar=new Set(b.archive.map(a=>a.id));b.activities=b.activities.filter(a=>!ar.has(a.id))}b.categories=mergeBy(l.categories,r?.categories,'name');for(const k of ['progress','notes','carried','testCounts'])b[k]={...(r?.[k]||{}),...(l[k]||{})};b.cfg={...(r?.cfg||{}),...(l.cfg||{})};b.subs=[...new Set([...(r?.subs||[]),...(l.subs||[])])];b.subColors={...(r?.subColors||{}),...(l.subColors||{})};b.mazPlan={...(r?.mazPlan||{})};for(const d in (l.mazPlan||{}))b.mazPlan[d]={...(b.mazPlan[d]||{}),...l.mazPlan[d]};b.mazSyl={...(r?.mazSyl||{})};for(const c in (l.mazSyl||{}))b.mazSyl[c]={...(b.mazSyl[c]||{}),...l.mazSyl[c]};return b}
 async function refresh(){const c=cfgC();if(!sess?.refresh_token)return false;try{const r=await fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token){if([400,401,403].includes(r.status)){sess=null;setC({session:null})}return false}sess=j;setC({session:j});return true}catch(_){return false}}
 async function req(path,opts={}){const c=cfgC();if(!sess?.access_token)throw Error('ابتدا وارد حساب شوید');if(sess.expires_at&&sess.expires_at*1000<Date.now()+60000)await refresh();if(!sess)throw Error('نشست منقضی شد؛ دوباره وارد شوید');
   const run=()=>fetch(c.url+path,{...opts,headers:{apikey:c.key,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
@@ -633,7 +776,7 @@ async function auth(mode){
   const email=$('cMail').value.trim(),password=$('cPass').value;if(!email||!password)return toast('ایمیل و رمز را وارد کن');
   try{const r=await fetch(c.url+(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const j=await r.json();if(!r.ok)throw Error(j.msg||j.message||j.error_description||'ورود ناموفق');
     if(!j.access_token){cst('حساب ساخته شد؛ اگر تأیید ایمیل فعال است، ایمیل را تأیید و وارد شو.');return}
-    sess=j;setC({session:j});cst('ورود موفق؛ در حال دریافت…');await pull(true);startPoll()}catch(e){cst('خطا: '+e.message)}
+    sess=j;setC({session:j});renderProfiles();cst('ورود موفق؛ در حال دریافت…');await pull(true);startPoll()}catch(e){cst('خطا: '+e.message)}
 }
 let poll=null;
 function startPoll(){clearInterval(poll);poll=setInterval(tick,30000)}
@@ -644,7 +787,7 @@ function bind(){
   const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
   on('cSave','click',()=>{const url=$('cUrl').value.trim().replace(/\/$/,''),key=$('cKey').value.trim();if(!/^https:\/\/[\w.-]+\.supabase\.(co|in)$/.test(url)||!key)return toast('آدرس پروژه یا کلید معتبر نیست');if(/service_role/i.test(key)||(key.split('.')[1]&&(()=>{try{return JSON.parse(atob(key.split('.')[1])).role==='service_role'}catch(_){return false}})()))return toast('کلید service_role مجاز نیست',true);setC({url,key});cst('اتصال ذخیره شد؛ وارد حساب شوید.');toast('ذخیره شد')});
   on('cLogin','click',()=>auth('in'));on('cSignup','click',()=>auth('up'));
-  on('cLogout','click',()=>{sess=null;setC({session:null});clearInterval(poll);cst('خارج شدید')});
+  on('cLogout','click',()=>{sess=null;setC({session:null});clearInterval(poll);renderProfiles();cst('خارج شدید')});
   on('cPush','click',()=>push());on('cPull','click',()=>pull());
   on('cCopySql','click',()=>{navigator.clipboard?.writeText(SQL);toast('کپی شد')});
   window.addEventListener('online',()=>{if(sess&&meta().dirty)push()});
@@ -686,7 +829,7 @@ function bind(){
 
 /* ---------- شروع ---------- */
 function boot(){
-try{addCss();ensure();buildStaticUI();buildV3();bind();bindV3();if(!state.cfg.planV6&&!state.cfg.planV6Off&&!sess&&state.activities.some(a=>BASE_ID.test(a.id))){try{replan();setTimeout(()=>toast('برنامهٔ جدید از فردا اعمال شد؛ بازگردانی در تنظیمات'),800)}catch(e){console.error(e)}}document.querySelector('#weekly .sectionhead h2')?.insertAdjacentText('beforeend','');
+try{addCss();ensure();buildStaticUI();buildV3();bind();bindV3();initBoxes();if(!state.cfg.tplApplied&&!sess){try{applyTemplate(TPL_SEED);setTimeout(()=>toast('برنامهٔ تمپلیت از فردا اعمال شد؛ بازگردانی در تنظیمات'),800)}catch(e){console.error(e)}}{const rb=$('resetPlan');if(rb)rb.closest('.card')?.remove();const li=document.querySelector('.principles li');if(li)li.textContent='هدف حدود ۳۵ ساعت مطالعه در هفته (بر اساس شیت دروس)؛ تقریباً بعد از هر ۲ ساعت مطالعه ۳۰ دقیقه استراحت.'}
   if(sess)startPoll();renderAll();if(sess&&meta().dirty)setTimeout(push,2500)}catch(err){console.error(err);setTimeout(()=>{try{toast('خطا در بارگذاری افزونه: '+err.message,true)}catch(_){}},500)}
 
 }
