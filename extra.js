@@ -67,7 +67,7 @@ function ensure(){
   for(const k in MAZ)if(!c.maz[k])c.maz[k]={hours:MAZ[k][0],tests:MAZ[k][1],sec:MAZ[k][2]};
   for(const k of SPECIAL)if(c.special[k]===undefined)c.special[k]=true;
   state.subs=state.subs||['پیش‌خوانی','حل تمرین','تست'];
-  state.testCounts=state.testCounts||{};state.insights=state.insights||[];state.mazPlan=state.mazPlan||{};state.mazSyl=state.mazSyl||{};state.archive=state.archive||[];state.subColors=state.subColors||{};if(!state.cfg.subsV8){const used=new Set();[...state.activities,...state.archive].forEach(a=>{if(a.sub&&!CORE_SUBS.some(c=>nk(c)===nk(a.sub)))used.add(a.sub)});state.subs=[...CORE_SUBS,...used];state.cfg.subsV8=true}state.cfg.endSchool=state.cfg.endSchool||'23:00';state.cfg.endFree=state.cfg.endFree||'24:00';state.cfg.weekCapH=state.cfg.weekCapH||40;
+  state.testCounts=state.testCounts||{};state.insights=state.insights||[];state.mazPlan=state.mazPlan||{};state.mazSyl=state.mazSyl||{};state.archive=state.archive||[];state.tomb=state.tomb||{};state.subColors=state.subColors||{};if(!state.cfg.subsV8){const used=new Set();[...state.activities,...state.archive].forEach(a=>{if(a.sub&&!CORE_SUBS.some(c=>nk(c)===nk(a.sub)))used.add(a.sub)});state.subs=[...CORE_SUBS,...used];state.cfg.subsV8=true}state.cfg.endSchool=state.cfg.endSchool||'23:00';state.cfg.endFree=state.cfg.endFree||'24:00';state.cfg.weekCapH=state.cfg.weekCapH||40;
 }
 const mz=cat=>state.cfg.maz[nk(cat.name)]||{hours:0,tests:0,sec:60};
 const isSpecial=cat=>cat.kind==='study'&&!!state.cfg.special[nk(cat.name)];
@@ -321,7 +321,7 @@ function bindTrend(){
 function twLabel(){const e=$('twLabel');if(e)e.textContent=jalali(weekStart(selectedDate))+' تا '+jalali(shift(weekStart(selectedDate),6))}
 /* ---------- برنامهٔ ماز: ایمپورت اکسل ---------- */
 const MAZ_SEED={"syl": [["زیست‌شناسی", 1, "یاخته‌های بافت عصبی", "یاخته‌های بافت عصبی"], ["زیست‌شناسی", 2, "ساختار دستگاه عصبی", "ساختار دستگاه عصبی"], ["زیست‌شناسی", 3, "گیرنده‌های حسی", "گیرنده‌های حسی"], ["زیست‌شناسی", 4, "حواس ویژه", "حواس ویژه"], ["زیست‌شناسی", 5, "گیرنده‌های حسی جانوران", "گیرنده‌های حسی جانوران"], ["زیست‌شناسی", 6, "استخوان‌ها و اسکلت", "استخوان‌ها و اسکلت"], ["ریاضی", 1, "روش تغییر متغیر برای حل معادله درجه ۲ - مجموع و حاصل‌ضرب ریشه‌های معادله درجه ۲", "تغییر متغیر، مجموع و حاصل‌ضرب"], ["ریاضی", 2, "تشکیل معادله درجه ۲ با استفاده از S و P", "تشکیل معادله با S و P"], ["ریاضی", 3, "ماکزیمم و مینیمم سهمی", "ماکزیمم و مینیمم سهمی"], ["ریاضی", 4, "صفرهای تابع درجه ۲ - یافتن تابع درجه دو از روی نمودار", "صفرهای تابع درجه ۲"], ["ریاضی", 5, "معادلات گویا", "معادلات گویا"], ["ریاضی", 6, "معادلات رادیکالی", "معادلات رادیکالی"], ["ریاضی", 7, "فاصله بین دو نقطه - مختصات نقطه وسط یک پاره‌خط", "فاصله دو نقطه و نقطه وسط"], ["ریاضی", 8, "یادآوری معادله خط - دو خط عمود بر هم و موازی", "معادله خط، عمود و موازی"], ["ریاضی", 9, "فاصله یک نقطه از یک خط", "فاصله نقطه از خط"], ["ریاضی", 10, "مفاهیم اولیه ترسیم - برخی خواص عمودمنصف و ترسیم آن", "ترسیم و عمودمنصف"], ["ریاضی", 11, "رسم خط عمود بر یک خط و رسم خط موازی - برخی خواص نیمساز و ترسیم آن", "عمود، موازی و نیمساز"], ["ریاضی", 12, "نسبت و تناسب - استدلال - قضیه تالس و تعمیم آن", "نسبت، تناسب و قضیه تالس"], ["ریاضی", 13, "برهان خلف - عکس یک قضیه - عکس قضیه تالس", "برهان خلف و عکس قضیه تالس"], ["ریاضی", 14, "قضیه‌های دوشرطی - مثال نقض", "قضیه‌های دوشرطی، مثال نقض"], ["ریاضی", 15, "یادآوری تشابه و قضیه اساسی تشابه", "تشابه و قضیه اساسی تشابه"], ["ریاضی", 16, "برخی روابط طولی در مثلث قائم‌الزاویه", "روابط طولی در مثلث قائم‌الزاویه"], ["زمین‌شناسی", 1, "آفرینش کیهان و فرآیند آفرینش جهان - تشکیل عناصر - کهکشان راه شیری - سامانه خورشیدی", "آفرینش کیهان و سامانه خورشیدی"], ["زمین‌شناسی", 2, "تکوین زمین و آغاز زندگی در آن - سن زمین", "تکوین زمین و سن زمین"], ["زمین‌شناسی", 3, "زمان در زمین‌شناسی - تغییرات آب و هوایی - علم و زندگی و کارآفرینی", "زمان در زمین‌شناسی"], ["زمین‌شناسی", 4, "منابع معدنی در زندگی ما - غلظت عناصر در پوسته زمین - کانی‌های سیلیکاتی", "منابع معدنی و کانی‌های سیلیکاتی"], ["زمین‌شناسی", 5, "سری واکنش بوون - کانه و کانسنگ - طبقه‌بندی کانسنگ‌ها", "سری بوون و کانسنگ‌ها"], ["زمین‌شناسی", 6, "اکتشاف معدن - استخراج معدن و فرآوری ماده معدنی - گوهرها", "اکتشاف و استخراج معدن، گوهرها"], ["زمین‌شناسی", 7, "سوخت‌های فسیلی - علم و زندگی و کارآفرینی", "سوخت‌های فسیلی"], ["زمین‌شناسی", 8, "آب جاری - آب زیرزمینی", "آب جاری و زیرزمینی"], ["فیزیک", 1, "بار الکتریکی - پایستگی و کوانتیده بودن بار الکتریکی", "بار الکتریکی"], ["فیزیک", 2, "قانون کولن - برهم‌نهی نیروهای الکتروستاتیکی", "قانون کولن"], ["فیزیک", 3, "میدان الکتریکی - میدان الکتریکی حاصل از یک ذره باردار", "میدان الکتریکی"], ["فیزیک", 4, "برآیند میدان‌های الکتریکی - قواعد رسم خطوط میدان", "برآیند میدان‌ها"], ["فیزیک", 5, "میدان الکتریکی یکنواخت - نیروی وارد بر بار در میدان الکتریکی", "میدان یکنواخت و نیرو"], ["فیزیک", 6, "انرژی پتانسیل الکتریکی", "انرژی پتانسیل الکتریکی"], ["فیزیک", 7, "پتانسیل الکتریکی - رابطه اختلاف پتانسیل دو نقطه و اندازه میدان الکتریکی یکنواخت", "پتانسیل الکتریکی"], ["فیزیک", 8, "توزیع بار الکتریکی در اجسام رسانا", "توزیع بار در رساناها"], ["فیزیک", 9, "تعریف خازن - باردار کردن خازن - ظرفیت خازن", "خازن و ظرفیت"], ["فیزیک", 10, "ظرفیت خازن تخت - فروریزش الکتریکی - انرژی خازن", "خازن تخت و انرژی خازن"], ["شیمی", 1, "منابع شیمیایی و نقش آن در زندگی - الگوها و روندها در رفتار مواد و عنصرها", "منابع شیمیایی و روندها"], ["شیمی", 2, "رفتار عنصرها و شعاع اتم", "رفتار عنصرها و شعاع اتم"], ["شیمی", 3, "دنیای رنگی با عنصرهای دسته d", "عنصرهای دستهٔ d"], ["شیمی", 4, "عنصرها به چه شکلی در طبیعت یافت می‌شوند؟ - عنصر طلا، ویژگی‌ها و کاربردها", "طلا و یافت عنصرها"], ["شیمی", 5, "واکنش‌پذیری عنصرها - شناسایی کاتیون‌های آهن در ترکیبات - دنیای واقعی واکنش‌ها", "واکنش‌پذیری عنصرها"], ["شیمی", 6, "مفهوم درصد خلوص و مسائل آن", "درصد خلوص"], ["شیمی", 7, "مفهوم بازده درصدی و مسائل آن - گنج‌های اعماق دریا - جریان فلز بین محیط زیست و جامعه", "بازده درصدی"], ["شیمی", 8, "کربن استخوان‌بندی هیدروکربن‌ها - هیدروکربن‌های زنجیری (آلکان - آلکن - آلکین)", "هیدروکربن‌ها"]], "plan": [["1405/08/30", "زیست‌شناسی", "1", ""], ["1405/09/02", "زیست‌شناسی", "2", ""], ["1405/09/05", "زیست‌شناسی", "3", ""], ["1405/09/06", "زیست‌شناسی", "4", ""], ["1405/08/30", "ریاضی", "1 و 2", ""], ["1405/09/03", "ریاضی", "3 و 4", ""], ["1405/09/05", "ریاضی", "5 و 6", ""], ["1405/09/06", "ریاضی", "7 تا 9", ""], ["1405/09/04", "زمین‌شناسی", "1 و 2", ""], ["1405/09/05", "زمین‌شناسی", "3 و 4", ""], ["1405/09/06", "زمین‌شناسی", "5 و 6", ""], ["1405/09/01", "فیزیک", "1 و 2", ""], ["1405/09/03", "فیزیک", "3 و 4", ""], ["1405/09/05", "فیزیک", "5 و 6", ""], ["1405/09/06", "فیزیک", "7 و 8", ""], ["1405/09/05", "شیمی", "1 و 2", ""], ["1405/09/06", "شیمی", "3 و 4", ""], ["1405/09/07", "زیست‌شناسی", "5", ""], ["1405/09/08", "زیست‌شناسی", "6", ""], ["1405/09/07", "ریاضی", "10 و 11", ""], ["1405/09/08", "ریاضی", "12 و 13", ""], ["1405/09/09", "ریاضی", "14 و 15", ""], ["1405/09/10", "ریاضی", "16", ""], ["1405/09/09", "زمین‌شناسی", "7", ""], ["1405/09/10", "زمین‌شناسی", "8", ""], ["1405/09/07", "شیمی", "5 و 6", ""], ["1405/09/09", "شیمی", "7", ""], ["1405/09/10", "شیمی", "8", ""]], "exams": [["1405/09/13", "آزمون ماز"]]};
-window.__maz=()=>({mazImport,testMins,classCounts,nk,parseTemplateWb,applyTemplate,revertPlan,changePassword,TPL_SEED});
+window.__maz=()=>({mazImport,testMins,classCounts,nk,parseTemplateWb,applyTemplate,revertPlan,changePassword,TPL_SEED,filterNoteRows,mergeState,cleanLegacy});
 const trunc=(t,n=30)=>t.length>n?t.slice(0,n-1)+'…':t;
 function parseUnits(txt){const t=toEn(String(txt??'')),out=[],re=/(\d+)\s*(?:تا|-|–)\s*(\d+)/g;let m;while((m=re.exec(t)))for(let i=+m[1];i<=+m[2];i++)out.push(i);(t.replace(re,' ').match(/\d+/g)||[]).forEach(n=>out.push(+n));return [...new Set(out)].sort((a,b)=>a-b)}
 function mazLabel(iso,cat){const P=state.mazPlan||{};if(P[iso]&&P[iso][cat])return P[iso][cat];if(state.cfg&&state.cfg.mazCarry===false)return '';for(let i=1;i<=6;i++){const d=shift(iso,-i);if(P[d]&&P[d][cat])return P[d][cat]}return ''}
@@ -367,7 +367,7 @@ function tTime(v){if(typeof v==='number'&&v>0&&v<=1){const m=Math.round(v*1440);
 const dayIdxOf=s=>DAYS.findIndex(d=>nk(d)===nk(s));
 function revertPlan(silent){
   const p=state.cfg.planV6;if(!p)return;
-  state.activities=state.activities.filter(a=>!String(a.id).startsWith('v6-'));
+  state.activities=state.activities.filter(a=>{if(String(a.id).startsWith('v6-')){state.tomb[a.id]=1;return false}return true});
   (p.arch||[]).forEach(r=>{const i=state.archive.findIndex(a=>a.id===r.id);if(i>=0){const a=state.archive.splice(i,1)[0];if(r.until0)a.until=r.until0;else delete a.until;state.activities.push(a)}});
   Object.keys(p.targets||{}).forEach(n=>{const c=catOf(n);if(c)c.target=p.targets[n]});
   if(p.school)state.school=p.school;
@@ -396,8 +396,9 @@ function parseTemplateWb(wb){
   if(!rows.length)throw Error('برگهٔ «برنامه هفتگی» خالی است');
   return{classMin,school,courses,plan:rows,errs};
 }
-function applyTemplate(seed,{reset=false}={}){
-  ensure();const eff=reset?null:shift(todayISO(),1);
+function applyTemplate(seed,{reset=false,start='tomorrow'}={}){
+  ensure();const eff=reset?null:start==='week'?weekStart(todayISO()):start==='today'?todayISO():shift(todayISO(),1);
+  const stamp=(eff||todayISO())+'-'+Date.now().toString(36).slice(-3);
   if(state.cfg.planV6)revertPlan(true);
   const kindOf=k=>nk(k)==='درسی'?'study':nk(k).startsWith('فوق')?'extra':'fixed';
   const cats=seed.courses.map(c=>({name:c.name,icon:c.icon||'🗂️',target:Math.round((c.J||0)*60),kind:kindOf(c.kind),...(nk(c.name)==='شامواستراحت'?{hidden:true}:{})}));
@@ -410,10 +411,10 @@ function applyTemplate(seed,{reset=false}={}){
   // فعالیت‌ها
   const g=new Map();
   seed.plan.forEach(r=>{const [title,cat,day,start,end,desc,date]=r,iso=date?cellDate(date):null,key=title+'|'+cat+'|'+(iso||'');let a=g.get(key);
-    if(!a){a={id:'v6-'+g.size,title,cat,desc:desc||'',repeat:iso?'once':'weekly',slots:[],...(nk(cat)==='شامواستراحت'?{hide:true}:{})};if(iso){a.date=iso;a.start=start;a.end=end}if(eff)a.from=eff;g.set(key,a)}
+    if(!a){a={id:'v6-'+stamp+'-'+g.size,title,cat,desc:desc||'',repeat:iso?'once':'weekly',slots:[],...(nk(cat)==='شامواستراحت'?{hide:true}:{})};if(iso){a.date=iso;a.start=start;a.end=end}if(eff)a.from=eff;g.set(key,a)}
     if(!iso)a.slots.push({day:+day,start,end})});
   const mk=[...g.values()];
-  if(reset){state.activities=mk;state.archive=[];delete state.cfg.planV6;state.subs=CORE_SUBS.slice();state.subColors={};state.cfg.subsV8=true}
+  if(reset){[...state.activities,...state.archive].forEach(a=>{state.tomb[a.id]=1});state.activities=mk;state.archive=[];delete state.cfg.planV6;state.subs=CORE_SUBS.slice();state.subColors={};state.cfg.subsV8=true}
   else{const arch=[];state.activities.forEach(a=>{arch.push({id:a.id,until0:a.until||null});a.until=shift(eff,-1);state.archive.push(a)});state.activities=mk;state.cfg.planV6={eff,arch,targets,school:oldSchool}}
   state.cfg.tplApplied=true;state.cfg.tplInfo={at:todayISO(),eff,reset,acts:mk.length,cats:cats.length};
   save();return state.cfg.tplInfo;
@@ -422,8 +423,10 @@ function resetLogs(){
   state.progress={};state.logs=[];state.notes={};state.carried={};state.testCounts={};state.startDate=todayISO();
   save();
 }
-function tplCardHtml(){return `<h3>تمپلیت اصلی و بازنشانی</h3><p class="muted" style="margin-top:0">تعداد تست، ثانیه هر تست، ساعت ماز، ساعت‌های تخصیص‌یافته (ستون «هدف هفتگی محاسباتی»)، کلاس‌های مدرسه و برنامهٔ هفتگی از فایل تمپلیت می‌آیند. همین فایل را بگیر، ویرایش کن و دوباره بارگذاری کن.</p>
+function tplCardHtml(){return `<h3>تمپلیت اصلی و بازنشانی</h3><p class="muted" style="margin-top:0">اگر هنوز بلوک‌هایی مثل «مرور» می‌بینی، برنامهٔ قدیمی هنوز فعال یا مربوط به روزهای گذشته است؛ «بازگشت به تنظیمات اولیه» همه‌جا (حتی گذشته) برنامهٔ تمپلیت را می‌گذارد. تعداد تست، ثانیه هر تست، ساعت ماز، ساعت‌های تخصیص‌یافته (ستون «هدف هفتگی محاسباتی»)، کلاس‌های مدرسه و برنامهٔ هفتگی از فایل تمپلیت می‌آیند. همین فایل را بگیر، ویرایش کن و دوباره بارگذاری کن.</p>
 <div class="actions"><a class="btn" id="tplDl" href="konkur-SaboohaTemplate.xlsx" download>دریافت تمپلیت اصلی (اکسل)</a><label class="btn primary" style="cursor:pointer">بارگذاری برنامه از تمپلیت<input type="file" id="tplFile" accept=".xlsx" hidden></label></div>
+<label class="field">شروع اجرای برنامهٔ تمپلیت<select id="tplStart"><option value="tomorrow">از فردا (سوابق امروز حفظ می‌شود)</option><option value="week">از ابتدای هفتهٔ جاری (ماتریس این هفته هم یکدست می‌شود)</option><option value="today">از امروز</option></select></label>
+<div class="actions"><button class="btn primary" id="tplApply" type="button">اعمال برنامهٔ تمپلیت داخلی</button></div>
 <div class="actions"><button class="btn danger" id="tplReset" type="button">بازگشت به تنظیمات اولیه (تمپلیت)</button><button class="btn danger" id="logReset" type="button">ریست ساعات ثبت‌شده</button><button class="btn" id="tplRevert" type="button">بازگردانی برنامهٔ قبل از تمپلیت</button></div>
 <div class="muted" id="tplStat" style="line-height:1.9"></div>`}
 function renderTplStat(){const e=$('tplStat');if(!e)return;const i=state.cfg.tplInfo;e.textContent=i?`آخرین اعمال: ${jalali(i.at)} · ${fa(i.acts)} فعالیت، ${fa(i.cats)} دسته · ${i.reset?'بازنشانی کامل':'اجرا از '+jalali(i.eff)}`:'تمپلیت هنوز اعمال نشده است.'}
@@ -481,6 +484,53 @@ function renderSched(){
     ${g.sb==='سایر'?'':`<div class="actions"><button class="btn sm" data-anewsub="${esc(g.sb)}" type="button">＋ زمان‌بندی جدید برای ${esc(g.sb)}</button></div>`}</details>`}).join('');
 }
 
+/* ---------- جست‌وجو و خروجی یادداشت‌ها ---------- */
+const NOTE_DAY='__daynote',NOTE_ALL='__allnotes',KD='یادداشت روزانه',KB='یادداشت بلوک';
+function noteRows(){
+  const rows=[];
+  for(const d in state.notes){const t=state.notes[d];if(t&&String(t).trim())rows.push({date:d,kind:KD,cat:'',title:'',start:'',progress:'',mins:'',text:String(t)})}
+  state.logs.forEach(l=>{if(l.note)rows.push({date:l.date,kind:KB,cat:l.cat||'',title:l.title||'',start:l.start||'',progress:l.progress||0,mins:l.minutes||0,text:l.note})});
+  return rows.sort((a,b)=>(b.date+(b.start||'')).localeCompare(a.date+(a.start||'')));
+}
+function filterNoteRows(all){
+  let r=noteRows();if(all)return r;
+  const ft=$('filterFrom').value,tt=$('filterTo').value,from=ft?parseJalali(ft):'',to=tt?parseJalali(tt):'',cat=$('filterCat').value,q=normalizeSearch($('filterText').value);
+  r=r.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(!q||normalizeSearch([x.text,x.title,x.cat,x.kind].join(' ')).includes(q)));
+  if(cat===NOTE_DAY)r=r.filter(x=>x.kind===KD);else if(cat&&cat!==NOTE_ALL)r=r.filter(x=>x.cat===cat&&x.kind!==KD);
+  return r;
+}
+const noteRowHtml=x=>`<div class="task"><div class="time">${jshort(x.date)}</div><div><strong>${x.kind===KD?'📝 '+KD:'📝 '+esc(x.title)}</strong><div class="meta" style="white-space:pre-wrap">${x.cat?esc(x.cat)+' · ':''}${esc(x.text)}</div></div><button class="btn sm" data-gotoday="${x.date}" type="button">رفتن به روز</button></div>`;
+const _fill=fillFilterCats;
+window.fillFilterCats=function(){const fc=$('filterCat'),v=fc.value;_fill();fc.options[0].insertAdjacentHTML('afterend','<option value="'+NOTE_DAY+'">📝 یادداشت روزانه</option><option value="'+NOTE_ALL+'">📝 همهٔ یادداشت‌ها (روزانه + بلوک)</option>');fc.value=v};
+const _renderLogs=renderLogs;
+window.renderLogs=function(){
+  const fc=$('filterCat');if(fc&&fc.options.length&&![...fc.options].some(o=>o.value===NOTE_DAY)){window.fillFilterCats()}
+  const cat=fc.value;
+  if(cat===NOTE_DAY||cat===NOTE_ALL){
+    const r=filterNoteRows(),nd=r.filter(x=>x.kind===KD).length;
+    $('reportCount').textContent=`${fa(r.length)} یادداشت (روزانه ${fa(nd)}، بلوک ${fa(r.length-nd)})`;
+    $('logsList').innerHTML=r.length?r.slice(0,400).map(noteRowHtml).join(''):'<div class="empty">یادداشتی با این فیلترها پیدا نشد.</div>';return;
+  }
+  _renderLogs();
+  const q=normalizeSearch($('filterText').value);
+  if(q&&!cat){const dn=filterNoteRows().filter(x=>x.kind===KD);if(dn.length)$('logsList').insertAdjacentHTML('beforeend','<div class="muted" style="margin:8px 0 2px"><b>یادداشت‌های روزانهٔ منطبق ('+fa(dn.length)+')</b></div>'+dn.map(noteRowHtml).join(''))}
+};
+function exportNotes(rows,name){
+  const aoa=[['تاریخ شمسی','نوع','درس','عنوان بلوک','ساعت شروع','درصد پیشرفت','دقیقه','متن یادداشت'],...rows.map(x=>[jalali(x.date),x.kind,x.cat,x.title,x.start,x.progress,x.mins,x.text])];
+  if(!rows.length)return toast('یادداشتی برای خروجی نیست',true);
+  if(typeof XLSX!=='undefined'){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[12,14,14,26,10,10,8,80].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'یادداشت‌ها');wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,name+'.xlsx')}
+  else{const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';dl(name+'.csv','\ufeff'+aoa.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
+}
+/* پاک‌سازی بقایای برنامه‌ریز قدیمی (برای جلوگیری از بازگشت «مرور» از ابر) */
+const LEGACY_V6=/^v6-(b\d+|t-.*|dinner)$/;
+function cleanLegacy(){
+  if(!state.cfg||!state.cfg.tplApplied)return false;
+  const before=state.activities.length;
+  state.activities=state.activities.filter(a=>{if(LEGACY_V6.test(String(a.id))){state.tomb[a.id]=1;return false}return true});
+  state.archive=state.archive.filter(a=>!LEGACY_V6.test(String(a.id)));
+  return state.activities.length!==before;
+}
+
 /* ---------- ساخت رابط نسخه ۳ ---------- */
 const NAV=`<div class="row week-nav wknav"><button class="btn ghost sm" data-wk="-1" type="button">‹ هفته قبل</button><span class="muted wkLabel"></span><button class="btn ghost sm" data-wk="0" type="button">هفته جاری</button><button class="btn ghost sm" data-wk="1" type="button">هفته بعد ›</button></div>`;
 function buildV3(){
@@ -495,6 +545,8 @@ function buildV3(){
   head.querySelector('h2').textContent='تنظیمات فعالیت‌ها';
   $('naSave').insertAdjacentHTML('afterend','<button class="btn ghost hidden" id="naCancel" type="button">انصراف از ویرایش</button>');
   set.querySelectorAll(':scope>.card').forEach(c=>{if(c.querySelector(':scope>.bxbtn'))return;c.classList.add('bx');const b=document.createElement('button');b.type='button';b.className='btn ghost sm bxbtn';b.textContent='−';b.setAttribute('aria-expanded','true');c.prepend(b)});
+  $('clearFilters').insertAdjacentHTML('afterend','<button class="btn" id="noteXlsx" type="button">خروجی اکسل (فیلتر فعلی)</button><button class="btn" id="noteXlsxAll" type="button">خروجی همهٔ یادداشت‌ها (اکسل)</button>');
+  window.fillFilterCats();
   // روند هفتگی جدید در گزارش
   const tcard=$('trendChart').closest('.card');tcard.id='trendCard';tcard.innerHTML=trendHtml();
   const mzc=mk('mazImpCard',mazCardHtml());$('cfgCard').after(mzc);const pcard=mk('tplCard',tplCardHtml());mzc.after(pcard);const prc=mk('profCard',profCardHtml());$('cloudCard').after(prc);
@@ -518,6 +570,10 @@ function initBoxes(){
 function bindV3(){
   const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
   bindTrend();
+  on('noteXlsx','click',()=>exportNotes(filterNoteRows(),'notes-filtered-'+todayISO()));
+  on('noteXlsxAll','click',()=>exportNotes(filterNoteRows(true),'notes-all-'+todayISO()));
+  $('logsList').addEventListener('click',e=>{const g=e.target.closest('[data-gotoday]');if(g){selectedDate=g.dataset.gotoday;showPage('today');renderToday()}});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-tw]');if(!b)return;const v=+b.dataset.tw;selectedDate=v===0?todayISO():shift(selectedDate,7*v);renderToday()});
   on('subAdd','click',()=>{const n=$('subName').value.trim();if(!n)return toast('نام دستهٔ فرعی را وارد کن',true);if(state.subs.some(x=>nk(x)===nk(n)))return toast('این دستهٔ فرعی وجود دارد',true);state.subs.push(n);state.subColors[n]=$('subColor').value;$('subName').value='';save();toast('دستهٔ فرعی افزوده شد')});
   $('subList').addEventListener('click',e=>{
     const rn=e.target.closest('[data-subren]');if(rn){const o=rn.dataset.subren,n=(prompt('نام جدید:',o)||'').trim();if(!n||n===o)return;if(state.subs.some(x=>nk(x)===nk(n)))return toast('این نام وجود دارد',true);
@@ -525,10 +581,11 @@ function bindV3(){
     const dl=e.target.closest('[data-subdel]');if(dl){const o=dl.dataset.subdel;if(subCount(o))return toast('این دسته فعالیت دارد؛ ابتدا فعالیت‌ها را جابه‌جا یا حذف کن',true);if(confirm('دستهٔ فرعی «'+o+'» حذف شود؟')){state.subs=state.subs.filter(x=>x!==o);delete state.subColors[o];save()}}});
   $('schedBody').addEventListener('click',e=>{
     const ae=e.target.closest('[data-aedit]');if(ae)return loadEdit(ae.dataset.aedit);
-    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);save();toast('حذف شد')}return}
+    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);state.tomb[a.id]=1;save();toast('حذف شد')}return}
     const an=e.target.closest('[data-anewsub]');if(an)openForm({sub:an.dataset.anewsub})});
   on('tplFile','change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(typeof XLSX==='undefined')return toast('کتابخانهٔ اکسل در دسترس نیست',true);
-    try{const seed=parseTemplateWb(XLSX.read(await f.arrayBuffer(),{type:'array'}));if(!confirm(`برنامه از فردا طبق این فایل اجرا شود؟ (${seed.plan.length} بازه، ${seed.courses.length} دسته). سوابق حفظ می‌شود و قابل بازگردانی است.`))return;applyTemplate(seed);toast('برنامه از تمپلیت اعمال شد'+(seed.errs.length?' · ردیف ناقص: '+seed.errs.length:''))}catch(err){toast('خواندن تمپلیت ناموفق: '+err.message,true)}});
+    try{const seed=parseTemplateWb(XLSX.read(await f.arrayBuffer(),{type:'array'}));if(!confirm(`برنامه از فردا طبق این فایل اجرا شود؟ (${seed.plan.length} بازه، ${seed.courses.length} دسته). سوابق حفظ می‌شود و قابل بازگردانی است.`))return;applyTemplate(seed,{start:$('tplStart').value});toast('برنامه از تمپلیت اعمال شد'+(seed.errs.length?' · ردیف ناقص: '+seed.errs.length:''))}catch(err){toast('خواندن تمپلیت ناموفق: '+err.message,true)}});
+  on('tplApply','click',()=>{const st=$('tplStart').value;if(!confirm('برنامهٔ تمپلیت اعمال شود؟'+(st==='tomorrow'?'':' ثبت‌های بلوک‌های تغییرکردهٔ همین بازه در گزارش‌های بلوکی دیده نمی‌شود.')+' با «بازگردانی» برنامهٔ قبل برمی‌گردد.'))return;applyTemplate(TPL_SEED,{start:st});toast('تمپلیت اعمال شد')});
   on('tplReset','click',()=>{if(confirm('همهٔ دسته‌ها، فعالیت‌ها، کلاس‌ها و اهداف به تنظیمات اولیهٔ تمپلیت برگردد؟ گزارش‌ها و یادداشت‌ها می‌مانند.')){applyTemplate(TPL_SEED,{reset:true});toast('تنظیمات اولیه اعمال شد')}});
   on('logReset','click',()=>{if(confirm('همهٔ ساعات و درصدهای ثبت‌شده، یادداشت‌ها و تعداد تست‌ها پاک شود تا اجرا از همین لحظه شروع شود؟ این کار قابل بازگشت نیست.')){resetLogs();toast('ساعات ثبت‌شده پاک شد')}});
   on('tplRevert','click',()=>{if(!state.cfg.planV6)return toast('برنامهٔ قبلی برای بازگردانی نیست');if(confirm('به برنامهٔ قبل از تمپلیت بازگردد؟'))revertPlan()});
@@ -557,7 +614,7 @@ function bindV3(){
     const cn=e.target.closest('[data-cnew]');if(cn){openForm({cat:cn.dataset.cnew});return}
     const an=e.target.closest('[data-anew]');if(an){const a=state.activities.find(x=>x.id===an.dataset.anew);if(a)openForm({cat:a.cat,sub:typeOf(a)});return}
     const ae=e.target.closest('[data-aedit]');if(ae){loadEdit(ae.dataset.aedit);return}
-    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);save();toast('حذف شد')}}
+    const ar=e.target.closest('[data-arem]');if(ar){const a=state.activities.find(x=>x.id===ar.dataset.arem);if(a&&confirm('فعالیت «'+a.title+'» حذف شود؟ (ثبت‌های گذشته می‌مانند)')){state.activities=state.activities.filter(x=>x.id!==a.id);state.tomb[a.id]=1;save();toast('حذف شد')}}
   });
 }
 
@@ -675,7 +732,7 @@ const GUIDE=`<div class="sectionhead"><h2>راهنمای کار با برنام�
 <h3>▦ امروز</h3><p>هر بلوک را با تیک (۱۰۰٪) یا درصد پیشرفت ثبت کن. برای بلوک‌های «تست» و «حل تمرین» کادر «تعداد تست» هست. «+یادداشت» برای هر بلوک و «یادداشت روز» برای کل روز است؛ مهم‌ترین ماده تحلیل همین یادداشت‌هاست، پس مبحث مبهم، تست غلط و دلیل خطا را بنویس. بلوک ناقص را در تب هفته «جبران» کن. با «هفته قبل / هفته بعد» بالای نوار روزها، می‌توانی بلوک‌های هفتهٔ قبل را تکمیل و هفتهٔ بعد را ببینی.</p>
 <h3>◷ هفته</h3><p>ماتریس هفتگی (هر بلوک به اندازهٔ زمانش). <b>شاخص دقت برنامه‌ریزی</b>: برای هر زنگ درس تخصصی یک‌چهارم زنگ پیش‌مطالعه و به اندازهٔ زنگ حل تمرین/تست لازم است؛ همهٔ بلوک‌های هفته شمرده می‌شوند و مازاد حساب نمی‌شود. ستون تست، برنامهٔ تست را با «حداقل تست هفتهٔ ماز» می‌سنجد. جدول مقایسه با ماز ساعت هفتگی ما را با کارنما نشان می‌دهد.</p>
 <h3>✎ امتحان</h3><p>تاریخ و درس امتحان را وارد کن؛ نوع (مدرسه/ماز) و نمره یا درصد را در همان ردیف بنویس. نمرهٔ مدرسه از ۲۰ و درصد ماز از ۱۰۰ است.</p>
-<h3>↗ گزارش</h3><p><b>ترند:</b> نوع نمودار: میله‌ای (پیش‌فرض)، خطی، دو بعدی (جدول: ردیف = بازه، ستون = شاخص/درس، سلول = ساعت برنامه/تحقق)، عنکبوتی و حبابی.  مبنای «تاریخ» (روز، هفته، ماه، سال) یا «فعالیت» (سطح درس و سپس ریز فعالیت مثل پیش‌خوانی و تست). روی ستون بزن یا ↓ تا Drill down شود و ↑ برای Drill up؛ هفته/دورهٔ قبل و بعد با دکمه‌های بالای نمودار. <b>تطبیق نمره:</b> درصد آزمون در برابر تحقق پیش‌خوانی، مرور، تست و… <b>تحلیل یادداشت‌ها:</b> موضوعات تکرارشونده. برای تحلیل دقیق‌تر خروجی CSV را بده به ابزار AI، دستور آماده را کپی کن و Insightها را برگردان.</p>
+<h3>↗ گزارش</h3><p><b>ترند:</b> نوع نمودار: میله‌ای (پیش‌فرض)، خطی، دو بعدی (جدول: ردیف = بازه، ستون = شاخص/درس، سلول = ساعت برنامه/تحقق)، عنکبوتی و حبابی.  مبنای «تاریخ» (روز، هفته، ماه، سال) یا «فعالیت» (سطح درس و سپس ریز فعالیت مثل پیش‌خوانی و تست). روی ستون بزن یا ↓ تا Drill down شود و ↑ برای Drill up؛ هفته/دورهٔ قبل و بعد با دکمه‌های بالای نمودار. <b>تطبیق نمره:</b> درصد آزمون در برابر تحقق پیش‌خوانی، مرور، تست و… <b>جست‌وجوی یادداشت‌ها:</b> در «جست‌وجوی گزارش فعالیت‌ها» گزینهٔ «📝 یادداشت روزانه» یا «همهٔ یادداشت‌ها» را از لیست درس/دسته انتخاب کن؛ فیلتر تاریخ و متن هم کار می‌کند و «خروجی اکسل» یادداشت‌ها را می‌دهد. <b>تحلیل یادداشت‌ها:</b> موضوعات تکرارشونده. برای تحلیل دقیق‌تر خروجی CSV را بده به ابزار AI، دستور آماده را کپی کن و Insightها را برگردان.</p>
 <h3>⚙ تنظیمات</h3><p><b>فعالیت فرعی جدید:</b> دسته‌های فرعی (پایه: پیش‌خوانی، حل تمرین، تست) را بساز، تغییر نام بده یا حذف کن؛ همه‌جا از جمله ترند پویا می‌آید. <b>تنظیم فعالیت‌ها:</b> زمان‌بندی فعالیت‌های هر دستهٔ فرعی.</p><p><b>همگام‌سازی ابری:</b> آدرس و کلید Supabase، ساخت حساب/ورود، یک‌بار SQL را در SQL Editor اجرا کن. تغییرات خودکار ارسال می‌شود و اگر اینترنت نبود در صف می‌ماند. <b>پشتیبان JSON:</b> هفته‌ای یک بار. <b>فعالیت جدید:</b> دسته اصلی و فرعی، تکرار هفتگی/ماهانه/یک‌بار، تاریخ شروع (پیش‌فرض امروز) و پایان (پیش‌فرض ۱۴۰۶/۰۳/۳۱). <b>شاخص و ماز:</b> مدت زنگ، دروس تخصصی، ساعت و حداقل تست ماز.</p>
 <h3>📑 تمپلیت اصلی، پروفایل و بازنشانی</h3><p>در تنظیمات، کارت «تمپلیت اصلی و بازنشانی»: «دریافت تمپلیت اصلی» فایل konkur-SaboohaTemplate.xlsx را می‌دهد (برگه‌های برنامه هفتگی، دروس، کلاس‌های مدرسه و راهنما؛ منطق برنامه‌ریزی در راهنمای همان فایل است). فایل را ویرایش کن و با «بارگذاری برنامه از تمپلیت» از فردا اجرا کن؛ سوابق حفظ می‌شود و «بازگردانی» برنامهٔ قبل را برمی‌گرداند. «بازگشت به تنظیمات اولیه» همهٔ تنظیمات را به تمپلیت برمی‌گرداند و «ریست ساعات ثبت‌شده» ثبت‌ها را پاک می‌کند تا اجرا از همان لحظه شروع شود. تعداد تست، ثانیهٔ هر تست، ساعت ماز و ساعت‌های تخصیص‌یافته (هدف هفتگی محاسباتی) از همین فایل می‌آیند. «پروفایل و حساب»: پروفایل جدید (با داده و حساب ابری جدا)، تغییر نام، حذف و تغییر رمز حساب ابری.</p><h3>🗓 برنامهٔ پیشنهادی ۶۰ دقیقه‌ای (قدیمی)</h3><p>در تنظیمات، کارت «برنامهٔ پیشنهادی»: جلسات تست و حل تمرین هر درس تخصصی ۶۰ دقیقه‌ای می‌شوند، کسری نسبت به زنگ‌ها پر می‌شود، «شام و استراحت» ۲۰:۳۰ تا ۲۱ در ماتریس می‌آید (در لیست امروز نه) و مازاد بر اساس فاصله تا ساعت‌های ماز تقسیم می‌شود. اجرا از فردا است، سوابق قبلی در گزارش حفظ می‌ماند و «بازگردانی» برنامهٔ قبلی را برمی‌گرداند. پایان مطالعهٔ شب‌ها و سقف ساعت هفتگی قابل تغییر است.</p><p>در روند هفتگی، ارتفاع هر میله ساعت برنامه است و بخش پررنگ و عدد داخل میله ساعت تحقق را نشان می‌دهد؛ در مبنای «فعالیت» هم شاخص‌ها با تیک قابل انتخاب‌اند. هر جعبه دکمهٔ −/+ دارد و بالای هر صفحه ++ و −− همه را باز یا بسته می‌کند. تحلیل ماهانه از فروردین تا اسفند است.</p><h3>🧪 برنامهٔ ماز</h3><p>در تنظیمات، کارت «برنامهٔ ماز»: قالب اکسل را دانلود کن، هر دو هفته برگهٔ «برنامه» (تاریخ، درس، واحدها) را پر و ایمپورت کن. نام بلوک‌های «تست» همان روز می‌شود «تست زیست‌شناسی_واحد 1:عنوان کوتاه». «بارگذاری داده‌های آذر» برنامهٔ ۳۰ آبان تا ۱۳ آذر ۱۴۰۵ را از روی PDF وارد می‌کند. تست‌های روز بدون واحد، آخرین واحد قبلی را می‌گیرند (قابل خاموش‌کردن).</p><h3>اصول مطالعه</h3><p>مرور فعال و تست فاصله‌دار بیش از خواندن مجدد اثر دارد. شب قبل از آزمون مطلب جدید نخوان و بخواب. آزمون ماز را بعد از برگزاری با پاسخنامه تحلیل کن.</p></div>`;
 
@@ -740,13 +797,13 @@ function setMeta(p){localStorage.setItem(MK,JSON.stringify({...meta(),...p}))}
 let sess=cfgC().session||null,busy=false,ptimer=null;
 const cst=s=>{const e=$('cloudStatus');if(e)e.textContent='وضعیت: '+s};
 function mergeBy(l=[],r=[],f='id'){const m=new Map();for(const x of r||[])m.set(x[f],x);for(const x of l||[])m.set(x[f],x);return [...m.values()]}
-function mergeState(l,r){const b={...(r||{}),...l};for(const k of ['activities','logs','exams','insights','archive'])b[k]=mergeBy(l[k],r?.[k]);{const ar=new Set(b.archive.map(a=>a.id));b.activities=b.activities.filter(a=>!ar.has(a.id))}b.categories=mergeBy(l.categories,r?.categories,'name');for(const k of ['progress','notes','carried','testCounts'])b[k]={...(r?.[k]||{}),...(l[k]||{})};b.cfg={...(r?.cfg||{}),...(l.cfg||{})};b.subs=[...new Set([...(r?.subs||[]),...(l.subs||[])])];b.subColors={...(r?.subColors||{}),...(l.subColors||{})};b.mazPlan={...(r?.mazPlan||{})};for(const d in (l.mazPlan||{}))b.mazPlan[d]={...(b.mazPlan[d]||{}),...l.mazPlan[d]};b.mazSyl={...(r?.mazSyl||{})};for(const c in (l.mazSyl||{}))b.mazSyl[c]={...(b.mazSyl[c]||{}),...l.mazSyl[c]};return b}
+function mergeState(l,r){const b={...(r||{}),...l};for(const k of ['activities','logs','exams','insights','archive'])b[k]=mergeBy(l[k],r?.[k]);b.tomb={...(r?.tomb||{}),...(l.tomb||{})};{const ar=new Set(b.archive.map(a=>a.id));b.activities=b.activities.filter(a=>!ar.has(a.id)&&!b.tomb[a.id]);b.archive=b.archive.filter(a=>!b.tomb[a.id])}b.categories=mergeBy(l.categories,r?.categories,'name');for(const k of ['progress','notes','carried','testCounts'])b[k]={...(r?.[k]||{}),...(l[k]||{})};b.cfg={...(r?.cfg||{}),...(l.cfg||{})};b.subs=[...new Set([...(r?.subs||[]),...(l.subs||[])])];b.subColors={...(r?.subColors||{}),...(l.subColors||{})};b.mazPlan={...(r?.mazPlan||{})};for(const d in (l.mazPlan||{}))b.mazPlan[d]={...(b.mazPlan[d]||{}),...l.mazPlan[d]};b.mazSyl={...(r?.mazSyl||{})};for(const c in (l.mazSyl||{}))b.mazSyl[c]={...(b.mazSyl[c]||{}),...l.mazSyl[c]};return b}
 async function refresh(){const c=cfgC();if(!sess?.refresh_token)return false;try{const r=await fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token){if([400,401,403].includes(r.status)){sess=null;setC({session:null})}return false}sess=j;setC({session:j});return true}catch(_){return false}}
 async function req(path,opts={}){const c=cfgC();if(!sess?.access_token)throw Error('ابتدا وارد حساب شوید');if(sess.expires_at&&sess.expires_at*1000<Date.now()+60000)await refresh();if(!sess)throw Error('نشست منقضی شد؛ دوباره وارد شوید');
   const run=()=>fetch(c.url+path,{...opts,headers:{apikey:c.key,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json',...(opts.headers||{})}});
   let r=await run();if((r.status===401||r.status===403)&&await refresh())r=await run();const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}if(!r.ok)throw Error(j?.message||t||('HTTP '+r.status));return j}
 const readRow=async()=>(await req(`/rest/v1/${TB}?select=payload,updated_at&user_id=eq.${sess.user.id}`))?.[0]||null;
-function applyMerged(m){state=m;ensure();_store();renderAll()}
+function applyMerged(m){state=m;ensure();cleanLegacy();_store();renderAll()}
 async function push(){
   if(!sess)return cst('برای همگام‌سازی وارد حساب شوید');if(busy){schedulePush(2500);return}
   busy=true;
@@ -829,7 +886,7 @@ function bind(){
 
 /* ---------- شروع ---------- */
 function boot(){
-try{addCss();ensure();buildStaticUI();buildV3();bind();bindV3();initBoxes();if(!state.cfg.tplApplied&&!sess){try{applyTemplate(TPL_SEED);setTimeout(()=>toast('برنامهٔ تمپلیت از فردا اعمال شد؛ بازگردانی در تنظیمات'),800)}catch(e){console.error(e)}}{const rb=$('resetPlan');if(rb)rb.closest('.card')?.remove();const li=document.querySelector('.principles li');if(li)li.textContent='هدف حدود ۳۵ ساعت مطالعه در هفته (بر اساس شیت دروس)؛ تقریباً بعد از هر ۲ ساعت مطالعه ۳۰ دقیقه استراحت.'}
+try{addCss();ensure();buildStaticUI();buildV3();bind();bindV3();initBoxes();if(cleanLegacy())_store();if(!state.cfg.tplApplied){try{applyTemplate(TPL_SEED);setTimeout(()=>toast('برنامهٔ تمپلیت از فردا اعمال شد؛ بازگردانی در تنظیمات'),800)}catch(e){console.error(e)}}{const rb=$('resetPlan');if(rb)rb.closest('.card')?.remove();const li=document.querySelector('.principles li');if(li)li.textContent='هدف حدود ۳۵ ساعت مطالعه در هفته (بر اساس شیت دروس)؛ تقریباً بعد از هر ۲ ساعت مطالعه ۳۰ دقیقه استراحت.'}
   if(sess)startPoll();renderAll();if(sess&&meta().dirty)setTimeout(push,2500)}catch(err){console.error(err);setTimeout(()=>{try{toast('خطا در بارگذاری افزونه: '+err.message,true)}catch(_){}},500)}
 
 }
